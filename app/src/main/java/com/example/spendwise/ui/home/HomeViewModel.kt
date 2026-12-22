@@ -1,0 +1,120 @@
+package com.example.spendwise.ui.home
+
+import androidx.lifecycle.viewModelScope
+import com.example.spendwise.core.mvi.MviViewModel
+import com.example.spendwise.domain.auth.AuthRepository
+import com.example.spendwise.domain.emi.EmiPlan
+import com.example.spendwise.domain.emi.EmiRepository
+import com.example.spendwise.domain.notifications.NotificationMessageRepository
+import com.example.spendwise.domain.preferences.CurrencyPreferenceRepository
+import com.example.spendwise.domain.preferences.NotificationCategory
+import com.example.spendwise.domain.workbook.ImportedSummary
+import com.example.spendwise.domain.workbook.ImportedTransaction
+import com.example.spendwise.domain.workbook.ImportedTransactionAnalytics
+import com.example.spendwise.domain.workbook.ImportedTransactionStore
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    private val importedTransactionStore: ImportedTransactionStore,
+    private val authRepository: AuthRepository,
+    private val currencyPreferenceRepository: CurrencyPreferenceRepository,
+    emiRepository: EmiRepository,
+    private val notificationMessageRepository: NotificationMessageRepository,
+) : MviViewModel<HomeIntent, HomeUiState, Nothing>(HomeUiState()) {
+
+    private var isObserving = false
+
+    val transactions: StateFlow<List<ImportedTransaction>> = importedTransactionStore.session
+        .map { session -> session.transactions }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000L),
+            initialValue = emptyList(),
+        )
+
+    val summary: StateFlow<ImportedSummary> = combine(
+        importedTransactionStore.session,
+        currencyPreferenceRepository.currencyPreferences,
+    ) { session, currencyPreferences ->
+        ImportedTransactionAnalytics.summarize(session.transactions, currencyPreferences)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000L),
+        initialValue = ImportedSummary.EMPTY,
+    )
+
+    val emiPlans: StateFlow<List<EmiPlan>> = emiRepository.plans
+        .map { plans ->
+            plans.sortedWith(
+                compareByDescending<EmiPlan> { it.totalLoanAmount }
+                    .thenByDescending { it.monthlyAmount },
+            )
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000L),
+            initialValue = emptyList(),
+        )
+
+    fun observeData() {
+        if (isObserving) return
+        isObserving = true
+        viewModelScope.launch {
+            combine(
+                importedTransactionStore.session,
+                currencyPreferenceRepository.currencyPreferences
+            ) { session, currencyPreferences ->
+                session to currencyPreferences
+            }.collect { pair ->
+                val session = pair.first
+                val currencyPreferences = pair.second
+                updateState { state ->
+                    state.copy(
+                        summary = ImportedTransactionAnalytics.summarize(
+                            transactions = session.transactions,
+                            currencyPreferences = currencyPreferences
+                        ),
+                        sourceName = session.sourceName
+                    )
+                }
+            }
+        }
+        viewModelScope.launch {
+            authRepository.currentAccount.collect { account ->
+                updateState { state ->
+                    state.copy(
+                        accountInitial = account?.fullName
+                            ?.trim()
+                            ?.firstOrNull()
+                            ?.uppercase()
+                    )
+                }
+            }
+        }
+        viewModelScope.launch {
+            notificationMessageRepository.messages.collect { messages ->
+                val unread = messages.count {
+                    !it.isRead && it.category != NotificationCategory.TRASH
+                }
+                updateState { state ->
+                    state.copy(unreadNotificationCount = unread)
+                }
+            }
+        }
+    }
+
+    override fun onIntent(intent: HomeIntent) {
+        when (intent) {
+            HomeIntent.ToggleBalanceVisibility ->
+                updateState { state -> state.copy(balanceVisible = !state.balanceVisible) }
+        }
+    }
+}
