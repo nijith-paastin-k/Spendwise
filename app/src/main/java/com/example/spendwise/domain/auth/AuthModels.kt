@@ -96,5 +96,7 @@ interface AuthRepository {
         displayName: String?
     ): UserAccount
 
+    suspend fun verifyCurrentAccountPassword(password: String): Boolean
+
     suspend fun logout()
 }

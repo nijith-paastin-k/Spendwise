@@ -27,8 +27,15 @@ data class EntriesUiState(
     val importFailure: WorkbookImportFailure? = null,
     val pendingImport: PendingImport? = null,
     val editorState: EntryEditorState? = null,
-    val pendingDeleteTransaction: ImportedTransaction? = null
-)
+    val pendingDeleteTransaction: ImportedTransaction? = null,
+    val selectedTransactionIds: Set<String> = emptySet(),
+    val showBulkDeleteConfirm: Boolean = false,
+    val showBulkCategoryDialog: Boolean = false,
+    val categoryFilter: String? = null
+) {
+    val isSelectionMode: Boolean
+        get() = selectedTransactionIds.isNotEmpty()
+}
 
 data class PendingImport(
     val transactions: List<ImportedTransaction>,
@@ -48,6 +55,12 @@ data class EntryEditorState(
     val description: String = "",
     val amount: String = "",
     val type: ImportedTransactionType = ImportedTransactionType.DEBIT,
+    val notes: String = "",
+    val tagsInput: String = "",
+    val paymentMethod: String? = null,
+    val categoryOverride: String? = null,
+    val applyCategoryRuleToMerchant: Boolean = false,
+    val walletId: String? = null,
     @StringRes val validationErrorRes: Int? = null
 )
 
@@ -89,6 +102,7 @@ enum class EntryFilter(@StringRes val labelRes: Int) {
 sealed interface EntriesIntent {
     data class SearchChanged(val query: String) : EntriesIntent
     data class FilterSelected(val filter: EntryFilter) : EntriesIntent
+    data class CategoryFilterChanged(val category: String?) : EntriesIntent
     data class WorkbookSelected(val uri: String) : EntriesIntent
     data class DriveAuthorized(val accessToken: String) : EntriesIntent
     data object DriveAuthCancelled : EntriesIntent
@@ -107,6 +121,12 @@ sealed interface EntriesIntent {
     data class EditorDescriptionChanged(val value: String) : EntriesIntent
     data class EditorAmountChanged(val value: String) : EntriesIntent
     data class EditorTypeSelected(val type: ImportedTransactionType) : EntriesIntent
+    data class EditorNotesChanged(val value: String) : EntriesIntent
+    data class EditorTagsChanged(val value: String) : EntriesIntent
+    data class EditorPaymentMethodChanged(val method: String?) : EntriesIntent
+    data class EditorCategoryOverrideChanged(val category: String?) : EntriesIntent
+    data class EditorApplyRuleChanged(val enabled: Boolean) : EntriesIntent
+    data class EditorWalletChanged(val walletId: String?) : EntriesIntent
     data object EditorSaveClicked : EntriesIntent
     data object EditorDismissed : EntriesIntent
     data class DeleteEntryRequested(val transaction: ImportedTransaction) : EntriesIntent
@@ -115,6 +135,15 @@ sealed interface EntriesIntent {
     data object MergeImportConfirmed : EntriesIntent
     data object ReplaceImportConfirmed : EntriesIntent
     data object PendingImportDismissed : EntriesIntent
+    data class ToggleTransactionSelection(val id: String) : EntriesIntent
+    data object SelectAllVisible : EntriesIntent
+    data object ClearSelection : EntriesIntent
+    data object BulkDeleteRequested : EntriesIntent
+    data object BulkDeleteConfirmed : EntriesIntent
+    data object BulkDeleteDismissed : EntriesIntent
+    data object BulkCategoryDialogOpened : EntriesIntent
+    data object BulkCategoryDialogDismissed : EntriesIntent
+    data class BulkCategoryApplied(val category: String?) : EntriesIntent
 }
 
 sealed interface EntriesEffect

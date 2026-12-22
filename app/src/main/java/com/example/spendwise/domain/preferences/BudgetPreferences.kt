@@ -22,9 +22,16 @@ data class BudgetStatus(
 data class BudgetPreferences(
     val monthlyOverallBudget: BigDecimal? = null,
     val categoryBudgets: Map<String, BigDecimal> = emptyMap(),
+    val cycleStartDay: Int = 1,
 ) {
+    val normalizedCycleStartDay: Int
+        get() = cycleStartDay.coerceIn(MIN_CYCLE_DAY, MAX_CYCLE_DAY)
+
     fun withOverallBudget(limit: BigDecimal?): BudgetPreferences =
         copy(monthlyOverallBudget = limit?.takeIf { it > BigDecimal.ZERO })
+
+    fun withCycleStartDay(day: Int): BudgetPreferences =
+        copy(cycleStartDay = day.coerceIn(MIN_CYCLE_DAY, MAX_CYCLE_DAY))
 
     fun withCategoryBudget(category: String, limit: BigDecimal?): BudgetPreferences {
         val trimmed = category.trim()
@@ -44,6 +51,8 @@ data class BudgetPreferences(
 
     companion object {
         val DEFAULT = BudgetPreferences()
+        const val MIN_CYCLE_DAY = 1
+        const val MAX_CYCLE_DAY = 28
 
         fun evaluate(
             label: String,

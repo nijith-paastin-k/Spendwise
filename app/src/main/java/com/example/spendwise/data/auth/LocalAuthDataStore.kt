@@ -18,6 +18,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -252,6 +253,18 @@ class LocalAuthDataStore @Inject constructor(
         }
         signedIn?.toDomain() ?: throw AuthException(AuthError.FacebookSignInFailed)
     }
+
+    override suspend fun verifyCurrentAccountPassword(password: String): Boolean =
+        withContext(Dispatchers.IO) {
+            if (password.isEmpty()) return@withContext false
+            val preferences = dataStore.data.first()
+            val activeId = preferences[ACTIVE_ACCOUNT_ID_KEY] ?: return@withContext false
+            val account = parseRecords(preferences[ACCOUNTS_JSON_KEY])
+                .firstOrNull { it.id == activeId }
+                ?: return@withContext false
+            val storedHash = account.passwordHash ?: return@withContext false
+            PasswordHasher.verify(password, storedHash)
+        }
 
     override suspend fun logout() {
         dataStore.edit { preferences ->

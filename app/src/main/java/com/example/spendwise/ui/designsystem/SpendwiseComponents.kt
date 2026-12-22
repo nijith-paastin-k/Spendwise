@@ -3,8 +3,10 @@ package com.example.spendwise.ui.designsystem
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -517,24 +519,39 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     )
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TransactionRow(
     transaction: DisplayTransaction,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
-    onClick: (() -> Unit)? = null
+    selected: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null
 ) {
     val isCredit = transaction.isCredit
     val tint = if (isCredit) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error
-    val rowModifier = if (onClick != null) {
-        modifier
+    val selectedBackground = if (selected) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+    } else {
+        Color.Transparent
+    }
+    val rowModifier = when {
+        onClick != null && onLongClick != null -> modifier
             .fillMaxWidth()
+            .background(selectedBackground, SpendwiseShapes.input)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .defaultMinSize(minHeight = if (compact) SpendwiseDimensions.rowCompact else SpendwiseDimensions.row)
+            .padding(vertical = SpendwiseSpacing.xs)
+        onClick != null -> modifier
+            .fillMaxWidth()
+            .background(selectedBackground, SpendwiseShapes.input)
             .clickable(onClick = onClick)
             .defaultMinSize(minHeight = if (compact) SpendwiseDimensions.rowCompact else SpendwiseDimensions.row)
             .padding(vertical = SpendwiseSpacing.xs)
-    } else {
-        modifier
+        else -> modifier
             .fillMaxWidth()
+            .background(selectedBackground, SpendwiseShapes.input)
             .defaultMinSize(minHeight = if (compact) SpendwiseDimensions.rowCompact else SpendwiseDimensions.row)
             .padding(vertical = SpendwiseSpacing.xs)
     }

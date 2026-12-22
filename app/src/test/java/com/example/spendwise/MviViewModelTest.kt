@@ -11,6 +11,8 @@ import com.example.spendwise.domain.emi.EmiPlan
 import com.example.spendwise.domain.emi.EmiRepository
 import com.example.spendwise.domain.notifications.NotificationMessage
 import com.example.spendwise.domain.notifications.NotificationMessageRepository
+import com.example.spendwise.domain.preferences.CategoryPreferenceRepository
+import com.example.spendwise.domain.preferences.CategoryPreferences
 import com.example.spendwise.domain.preferences.CurrencyPreferenceRepository
 import com.example.spendwise.domain.preferences.CurrencyPreferences
 import com.example.spendwise.domain.preferences.NotificationCategory
@@ -63,7 +65,8 @@ class MviViewModelTest {
             FakeWorkbookImportRepository,
             FakeGoogleDriveRepository,
             FakeImportedTransactionStore(),
-            FakeNotificationMessageRepository()
+            FakeNotificationMessageRepository(),
+            FakeCategoryPreferenceRepository()
         )
 
         assertFalse(viewModel.uiState.value.hasImportedWorkbook)
@@ -97,7 +100,8 @@ class MviViewModelTest {
             FakeWorkbookImportRepository,
             FakeGoogleDriveRepository,
             store,
-            FakeNotificationMessageRepository()
+            FakeNotificationMessageRepository(),
+            FakeCategoryPreferenceRepository()
         )
 
         viewModel.onIntent(EntriesIntent.FilterSelected(EntryFilter.CREDIT))
@@ -170,7 +174,8 @@ class MviViewModelTest {
             FakeWorkbookImportRepository,
             FakeGoogleDriveRepository,
             store,
-            FakeNotificationMessageRepository()
+            FakeNotificationMessageRepository(),
+            FakeCategoryPreferenceRepository()
         )
 
         viewModel.onIntent(EntriesIntent.AddEntryClicked)
@@ -207,7 +212,8 @@ class MviViewModelTest {
             FakeWorkbookImportRepository,
             FakeGoogleDriveRepository,
             store,
-            FakeNotificationMessageRepository()
+            FakeNotificationMessageRepository(),
+            FakeCategoryPreferenceRepository()
         )
 
         viewModel.onIntent(EntriesIntent.AddEntryClicked)
@@ -289,6 +295,9 @@ class MviViewModelTest {
             }
         }
 
+        override suspend fun readTransactionsForAccount(accountId: String?): List<ImportedTransaction> =
+            if (accountId == null) emptyList() else state.value.transactions
+
         override fun setImported(transactions: List<ImportedTransaction>, sourceName: String?) {
             state.value = ImportedSession(transactions, sourceName)
         }
@@ -334,11 +343,25 @@ class MviViewModelTest {
         }
 
         override fun deleteTransaction(id: String) {
+            deleteTransactions(setOf(id))
+        }
+
+        override fun deleteTransactions(ids: Set<String>) {
             val current = state.value
-            val remaining = current.transactions.filterNot { it.id == id }
+            val remaining = current.transactions.filterNot { it.id in ids }
             state.value = ImportedSession(
                 transactions = remaining,
                 sourceName = if (remaining.isEmpty()) null else current.sourceName
+            )
+        }
+
+        override fun recategorizeTransactions(ids: Set<String>, category: String?) {
+            val normalized = category?.trim()?.takeIf { it.isNotEmpty() }
+            val current = state.value
+            state.value = current.copy(
+                transactions = current.transactions.map { tx ->
+                    if (tx.id in ids) tx.copy(categoryOverride = normalized) else tx
+                }
             )
         }
 
@@ -389,6 +412,8 @@ class MviViewModelTest {
             email: String?,
             displayName: String?
         ): UserAccount = throw AuthException(AuthError.FacebookSignInFailed)
+
+        override suspend fun verifyCurrentAccountPassword(password: String): Boolean = false
 
         override suspend fun logout() {
             accountFlow.value = null
@@ -465,6 +490,16 @@ class MviViewModelTest {
 
         override suspend fun clearCategory(category: NotificationCategory) {
             state.value = state.value.filterNot { it.category == category }
+        }
+    }
+
+    private class FakeCategoryPreferenceRepository : CategoryPreferenceRepository {
+        private val state = MutableStateFlow(CategoryPreferences.DEFAULT)
+
+        override val categoryPreferences = state.asStateFlow()
+
+        override suspend fun setCategoryPreferences(preferences: CategoryPreferences) {
+            state.value = preferences
         }
     }
 }

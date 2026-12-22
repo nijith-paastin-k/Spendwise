@@ -1,6 +1,7 @@
 package com.example.spendwise.domain.workbook
 
 import java.math.BigDecimal
+import java.util.Locale
 
 enum class ImportedTransactionType {
     CREDIT,
@@ -12,8 +13,24 @@ data class ImportedTransaction(
     val date: String,
     val description: String,
     val amount: BigDecimal,
-    val type: ImportedTransactionType
+    val type: ImportedTransactionType,
+    val notes: String = "",
+    val tags: List<String> = emptyList(),
+    val paymentMethod: String? = null,
+    val categoryOverride: String? = null,
+    val walletId: String? = null
 )
+
+object TransactionMetadata {
+    fun parseTags(raw: String): List<String> =
+        raw.split(',')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase(Locale.ROOT) }
+
+    fun formatTags(tags: List<String>): String =
+        tags.filter { it.isNotBlank() }.joinToString(", ")
+}
 
 data class DriveSpreadsheet(
     val id: String,

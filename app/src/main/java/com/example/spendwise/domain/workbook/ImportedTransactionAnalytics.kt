@@ -261,7 +261,7 @@ object ImportedTransactionAnalytics {
                     amount = CurrencyFormatter.format(item.amount, currencyPreferences),
                     date = formatShortDate(item.date),
                     isCredit = item.type == ImportedTransactionType.CREDIT,
-                    category = TransactionCategorizer.categorize(item.description, item.type)
+                    category = TransactionCategorizer.categorize(item)
                 )
             }
 
@@ -353,7 +353,7 @@ object ImportedTransactionAnalytics {
     ): List<CategoryBreakdownItem> {
         if (debits.isEmpty()) return emptyList()
         return debits
-            .groupBy { TransactionCategorizer.categorize(it.description, it.type) }
+            .groupBy { TransactionCategorizer.categorize(it) }
             .map { [category, items] ->
                 val sum = items.fold(BigDecimal.ZERO) { acc, item -> acc + item.amount }
                 val share = if (totalExpense > BigDecimal.ZERO) {

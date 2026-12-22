@@ -84,6 +84,9 @@ import com.example.spendwise.domain.preferences.NotificationCategory
 import com.example.spendwise.domain.preferences.NotificationPreferences
 import com.example.spendwise.domain.preferences.NumberGroupingStyle
 import com.example.spendwise.domain.preferences.PaymentMethodPreferences
+import com.example.spendwise.domain.wallet.Wallet
+import com.example.spendwise.domain.workbook.ImportedTransaction
+import com.example.spendwise.ui.wallet.WalletsSummaryCard
 import com.example.spendwise.domain.preferences.PaymentMethodType
 import com.example.spendwise.domain.preferences.SupportedCurrency
 import com.example.spendwise.domain.workbook.ImportedSummary
@@ -129,6 +132,10 @@ fun SettingsScreen(
     onOpenAccount: () -> Unit = {},
     signedInAccountName: String? = null,
     summary: ImportedSummary = ImportedSummary.EMPTY,
+    wallets: List<Wallet> = emptyList(),
+    transactions: List<ImportedTransaction> = emptyList(),
+    onSaveWallet: (Wallet) -> Unit = {},
+    onDeleteWallet: (String) -> Unit = {},
 ) {
     var selectedEntry by rememberSaveable { mutableStateOf<SettingEntry?>(null) }
 
@@ -149,6 +156,15 @@ fun SettingsScreen(
                 SectionHeader(stringResource(R.string.appearance))
                 ThemeSelector(themeMode, onThemeModeChange)
             }
+        }
+        item(key = "settings-wallets") {
+            WalletsSummaryCard(
+                wallets = wallets,
+                transactions = transactions,
+                currencyPreferences = currencyPreferences,
+                onSaveWallet = onSaveWallet,
+                onDeleteWallet = onDeleteWallet,
+            )
         }
         item {
             SettingSection(

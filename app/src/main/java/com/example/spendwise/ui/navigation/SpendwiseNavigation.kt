@@ -119,6 +119,8 @@ import com.example.spendwise.domain.auth.UserAccount
 import com.example.spendwise.ui.account.AccountAccessScreen
 import com.example.spendwise.ui.account.AccountAccessViewModel
 import com.example.spendwise.ui.analysis.AnalysisScreen
+import com.example.spendwise.ui.analysis.AnalysisViewModel
+import com.example.spendwise.ui.wallet.WalletsViewModel
 import com.example.spendwise.ui.designsystem.LocalOpenDrawer
 import com.example.spendwise.ui.designsystem.SpendwiseGlassIconButton
 import com.example.spendwise.ui.designsystem.SpendwiseGlyphs
@@ -137,6 +139,7 @@ import com.example.spendwise.ui.emi.EmiEffect
 import com.example.spendwise.ui.emi.EmiIntent
 import com.example.spendwise.ui.emi.EmiScreen
 import com.example.spendwise.ui.emi.EmiViewModel
+import com.example.spendwise.ui.entries.EntriesIntent
 import com.example.spendwise.ui.entries.EntriesScreen
 import com.example.spendwise.ui.entries.EntriesViewModel
 import com.example.spendwise.ui.home.HomeScreen
@@ -174,7 +177,11 @@ private const val DRAWER_TAG = "spendwise-drawer"
 @Composable
 fun SpendwiseApp(
     viewModel: SpendwiseViewModel = hiltViewModel(),
-    openNotificationsTrigger: Int = 0
+    openNotificationsTrigger: Int = 0,
+    openAddEntryTrigger: Int = 0,
+    openAnalysisTrigger: Int = 0,
+    sharedImportUri: String? = null,
+    onSharedImportConsumed: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -231,12 +238,18 @@ fun SpendwiseApp(
                         viewModel = viewModel,
                         themeTag = themeTag,
                         openNotificationsTrigger = openNotificationsTrigger,
+                        openAddEntryTrigger = openAddEntryTrigger,
+                        openAnalysisTrigger = openAnalysisTrigger,
+                        sharedImportUri = sharedImportUri,
+                        onSharedImportConsumed = onSharedImportConsumed,
                     ) { toastBottomOffset = it }
                     if (uiState.isAppLocked) {
                         AppLockOverlay(
                             useBiometric = uiState.appLockPreferences.useBiometric,
                             onVerifyPin = viewModel::verifyAppLockPin,
-                            onUnlocked = { viewModel.onIntent(SpendwiseIntent.AppLockUnlocked) }
+                            onUnlocked = { viewModel.onIntent(SpendwiseIntent.AppLockUnlocked) },
+                            canResetWithPassword = session.account.hasPassword,
+                            onResetWithPassword = viewModel::resetAppLockWithPassword,
                         )
                     }
                 }
@@ -348,6 +361,10 @@ private fun SpendwiseScaffold(
     viewModel: SpendwiseViewModel,
     themeTag: String,
     openNotificationsTrigger: Int,
+    openAddEntryTrigger: Int,
+    openAnalysisTrigger: Int,
+    sharedImportUri: String?,
+    onSharedImportConsumed: () -> Unit,
     onToastBottomOffsetChanged: (Dp) -> Unit
 ) {
     val navController = rememberNavController()
@@ -359,6 +376,11 @@ private fun SpendwiseScaffold(
     val coroutineScope = rememberCoroutineScope()
     var tabBottomBarHeight by remember { mutableStateOf(0.dp) }
     var handledNotificationTrigger by remember { mutableIntStateOf(0) }
+    var handledAddEntryTrigger by remember { mutableIntStateOf(0) }
+    var handledAnalysisTrigger by remember { mutableIntStateOf(0) }
+    var pendingAddEntry by remember { mutableStateOf(false) }
+    var pendingSharedUri by remember { mutableStateOf<String?>(null) }
+    var pendingCategoryFilter by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(openNotificationsTrigger) {
         if (openNotificationsTrigger > handledNotificationTrigger) {
@@ -366,6 +388,29 @@ private fun SpendwiseScaffold(
             navController.navigate(NOTIFICATIONS_ROUTE) {
                 launchSingleTop = true
             }
+        }
+    }
+
+    LaunchedEffect(openAddEntryTrigger) {
+        if (openAddEntryTrigger > handledAddEntryTrigger) {
+            handledAddEntryTrigger = openAddEntryTrigger
+            pendingAddEntry = true
+            navController.navigateTo(SpendwiseDestination.ENTRIES)
+        }
+    }
+
+    LaunchedEffect(openAnalysisTrigger) {
+        if (openAnalysisTrigger > handledAnalysisTrigger) {
+            handledAnalysisTrigger = openAnalysisTrigger
+            navController.navigateTo(SpendwiseDestination.ANALYSIS)
+        }
+    }
+
+    LaunchedEffect(sharedImportUri) {
+        if (!sharedImportUri.isNullOrBlank()) {
+            pendingSharedUri = sharedImportUri
+            onSharedImportConsumed()
+            navController.navigateTo(SpendwiseDestination.ENTRIES)
         }
     }
 
@@ -479,7 +524,17 @@ private fun SpendwiseScaffold(
                                 uiState = uiState,
                                 viewModel = viewModel,
                                 contentPadding = insets,
-                                bottomBarOffset = tabBottomPadding
+                                bottomBarOffset = tabBottomPadding,
+                                pendingAddEntry = pendingAddEntry,
+                                onAddEntryConsumed = { pendingAddEntry = false },
+                                pendingSharedUri = pendingSharedUri,
+                                onSharedUriConsumed = { pendingSharedUri = null },
+                                pendingCategoryFilter = pendingCategoryFilter,
+                                onCategoryFilterConsumed = { pendingCategoryFilter = null },
+                                onDrillDownCategory = { category ->
+                                    pendingCategoryFilter = category
+                                    navController.navigateTo(SpendwiseDestination.ENTRIES)
+                                }
                             )
                         }
                     }
@@ -495,7 +550,17 @@ private fun SpendwiseScaffold(
                             uiState = uiState,
                             viewModel = viewModel,
                             contentPadding = insets,
-                            bottomBarOffset = tabBottomPadding
+                            bottomBarOffset = tabBottomPadding,
+                            pendingAddEntry = pendingAddEntry,
+                            onAddEntryConsumed = { pendingAddEntry = false },
+                            pendingSharedUri = pendingSharedUri,
+                            onSharedUriConsumed = { pendingSharedUri = null },
+                            pendingCategoryFilter = pendingCategoryFilter,
+                            onCategoryFilterConsumed = { pendingCategoryFilter = null },
+                            onDrillDownCategory = { category ->
+                                pendingCategoryFilter = category
+                                navController.navigateTo(SpendwiseDestination.ENTRIES)
+                            }
                         )
                         AnimatedVisibility(
                             visible = showBottomBar,
@@ -975,6 +1040,13 @@ private fun SpendwiseNavHost(
     viewModel: SpendwiseViewModel,
     contentPadding: PaddingValues,
     bottomBarOffset: Dp,
+    pendingAddEntry: Boolean,
+    onAddEntryConsumed: () -> Unit,
+    pendingSharedUri: String?,
+    onSharedUriConsumed: () -> Unit,
+    pendingCategoryFilter: String?,
+    onCategoryFilterConsumed: () -> Unit,
+    onDrillDownCategory: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tabContentModifier = Modifier
@@ -1030,10 +1102,14 @@ private fun SpendwiseNavHost(
     ) {
         composable(SpendwiseDestination.HOME.route) {
             val homeViewModel: HomeViewModel = hiltViewModel()
+            val walletsViewModel: WalletsViewModel = hiltViewModel()
             LaunchedEffect(homeViewModel) {
                 homeViewModel.observeData()
             }
             val state by homeViewModel.uiState.collectAsStateWithLifecycle()
+            val transactions by homeViewModel.transactions.collectAsStateWithLifecycle()
+            val emiPlans by homeViewModel.emiPlans.collectAsStateWithLifecycle()
+            val wallets by walletsViewModel.wallets.collectAsStateWithLifecycle()
             Box(modifier = tabContentModifier) {
                 HomeScreen(
                     state = state,
@@ -1051,21 +1127,51 @@ private fun SpendwiseNavHost(
                         navController.navigate(NOTIFICATIONS_ROUTE) {
                             launchSingleTop = true
                         }
-                    }
+                    },
+                    transactions = transactions,
+                    emiPlans = emiPlans,
+                    budgetPreferences = uiState.budgetPreferences,
+                    currencyPreferences = uiState.currencyPreferences,
+                    wallets = wallets,
+                    onSaveWallet = walletsViewModel::saveWallet,
+                    onDeleteWallet = walletsViewModel::deleteWallet,
                 )
             }
         }
         composable(SpendwiseDestination.ENTRIES.route) {
             val entriesViewModel: EntriesViewModel = hiltViewModel()
+            val walletsViewModel: WalletsViewModel = hiltViewModel()
             LaunchedEffect(entriesViewModel) {
                 entriesViewModel.observeSession()
             }
+            LaunchedEffect(pendingAddEntry) {
+                if (pendingAddEntry) {
+                    entriesViewModel.onIntent(EntriesIntent.AddEntryClicked)
+                    onAddEntryConsumed()
+                }
+            }
+            LaunchedEffect(pendingSharedUri) {
+                if (!pendingSharedUri.isNullOrBlank()) {
+                    entriesViewModel.onIntent(EntriesIntent.WorkbookSelected(pendingSharedUri))
+                    onSharedUriConsumed()
+                }
+            }
+            LaunchedEffect(pendingCategoryFilter) {
+                if (!pendingCategoryFilter.isNullOrBlank()) {
+                    entriesViewModel.onIntent(EntriesIntent.CategoryFilterChanged(pendingCategoryFilter))
+                    onCategoryFilterConsumed()
+                }
+            }
             val state by entriesViewModel.uiState.collectAsStateWithLifecycle()
+            val wallets by walletsViewModel.wallets.collectAsStateWithLifecycle()
             Box(modifier = tabContentModifier) {
                 EntriesScreen(
                     state = state,
                     onIntent = entriesViewModel::onIntent,
-                    currencyPreferences = uiState.currencyPreferences
+                    currencyPreferences = uiState.currencyPreferences,
+                    categoryPreferences = uiState.categoryPreferences,
+                    paymentMethodPreferences = uiState.paymentMethodPreferences,
+                    wallets = wallets,
                 )
             }
         }
@@ -1123,9 +1229,12 @@ private fun SpendwiseNavHost(
         }
         composable(SpendwiseDestination.ANALYSIS.route) {
             val homeViewModel: HomeViewModel = hiltViewModel()
+            val analysisViewModel: AnalysisViewModel = hiltViewModel()
             val summary by homeViewModel.summary.collectAsStateWithLifecycle()
             val emiPlans by homeViewModel.emiPlans.collectAsStateWithLifecycle()
             val transactions by homeViewModel.transactions.collectAsStateWithLifecycle()
+            val savingsGoals by analysisViewModel.savingsGoals.collectAsStateWithLifecycle()
+            val trackedBillStates by analysisViewModel.trackedBillStates.collectAsStateWithLifecycle()
             Box(modifier = tabContentModifier) {
                 AnalysisScreen(
                     summary = summary,
@@ -1137,13 +1246,23 @@ private fun SpendwiseNavHost(
                     onBudgetPreferencesChange = { preferences ->
                         viewModel.onIntent(SpendwiseIntent.BudgetPreferencesUpdated(preferences))
                     },
+                    savingsGoals = savingsGoals,
+                    onSaveGoal = analysisViewModel::saveGoal,
+                    onContributeGoal = analysisViewModel::contributeToGoal,
+                    onDeleteGoal = analysisViewModel::deleteGoal,
+                    trackedBillStates = trackedBillStates,
+                    onSetBillStatus = analysisViewModel::setBillStatus,
+                    onDrillDownCategory = onDrillDownCategory,
                 )
             }
         }
         composable(SpendwiseDestination.SETTINGS.route) {
             val homeViewModel: HomeViewModel = hiltViewModel()
+            val walletsViewModel: WalletsViewModel = hiltViewModel()
             val summary by homeViewModel.summary.collectAsStateWithLifecycle()
             val emiPlans by homeViewModel.emiPlans.collectAsStateWithLifecycle()
+            val transactions by homeViewModel.transactions.collectAsStateWithLifecycle()
+            val wallets by walletsViewModel.wallets.collectAsStateWithLifecycle()
             Box(modifier = tabContentModifier) {
                 SettingsScreen(
                     themeMode = uiState.themeMode,
@@ -1190,6 +1309,10 @@ private fun SpendwiseNavHost(
                     },
                     signedInAccountName = account.fullName,
                     summary = summary,
+                    wallets = wallets,
+                    transactions = transactions,
+                    onSaveWallet = walletsViewModel::saveWallet,
+                    onDeleteWallet = walletsViewModel::deleteWallet,
                 )
             }
         }

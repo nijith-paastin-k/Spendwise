@@ -36,10 +36,13 @@ private val WHITESPACE_REGEX = Regex("\\s+")
 interface ImportedTransactionStore {
     val session: StateFlow<ImportedSession>
     fun setActiveAccount(accountId: String?)
+    suspend fun readTransactionsForAccount(accountId: String?): List<ImportedTransaction>
     fun setImported(transactions: List<ImportedTransaction>, sourceName: String?)
     fun mergeImported(transactions: List<ImportedTransaction>, sourceName: String?): MergeImportResult
     fun addTransaction(transaction: ImportedTransaction)
     fun updateTransaction(transaction: ImportedTransaction)
     fun deleteTransaction(id: String)
+    fun deleteTransactions(ids: Set<String>)
+    fun recategorizeTransactions(ids: Set<String>, category: String?)
     fun clear()
 }

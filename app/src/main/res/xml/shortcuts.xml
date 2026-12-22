@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="quick_add_entry"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_add_entry_short"
+        android:shortcutLongLabel="@string/shortcut_add_entry_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.example.spendwise"
+            android:targetClass="com.example.spendwise.MainActivity">
+            <extra
+                android:name="com.example.spendwise.EXTRA_OPEN_ADD_ENTRY"
+                android:value="true" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="open_analysis"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_analysis_short"
+        android:shortcutLongLabel="@string/shortcut_analysis_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.example.spendwise"
+            android:targetClass="com.example.spendwise.MainActivity">
+            <extra
+                android:name="com.example.spendwise.EXTRA_OPEN_ANALYSIS"
+                android:value="true" />
+        </intent>
+    </shortcut>
+</shortcuts>

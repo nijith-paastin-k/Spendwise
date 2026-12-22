@@ -155,7 +155,7 @@ class SpendwisePdfReportWriter @Inject constructor() {
                 for (tx in sorted) {
                     ensureSpace(ROW_HEIGHT)
                     val cleanDesc = TransactionDescriptionCleaner.clean(tx.description).take(34)
-                    val category = TransactionCategorizer.categorize(cleanDesc, tx.type).take(22)
+                    val category = TransactionCategorizer.categorize(tx).take(22)
                     val formattedAmount = CurrencyFormatter.format(tx.amount, currencyPreferences)
                     val amountText = if (tx.type == ImportedTransactionType.CREDIT) {
                         "+$formattedAmount"

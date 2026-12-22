@@ -56,7 +56,7 @@ class SpendwiseViewModel @Inject constructor(
     private val emiRepository: EmiRepository,
     private val backupManager: SpendwiseBackupManager,
     private val pdfReportWriter: SpendwisePdfReportWriter,
-    authRepository: AuthRepository,
+    private val authRepository: AuthRepository,
     private val importedTransactionStore: ImportedTransactionStore
 ) : MviViewModel<SpendwiseIntent, SpendwiseUiState, SpendwiseEffect>(SpendwiseUiState()) {
 
@@ -358,6 +358,40 @@ class SpendwiseViewModel @Inject constructor(
 
     fun verifyAppLockPin(pin: String): Boolean =
         PasswordHasher.verify(pin, uiState.value.appLockPreferences.pinHash)
+
+    suspend fun resetAppLockWithPassword(password: String): Boolean =
+        withContext(Dispatchers.IO) {
+            val verified = try {
+                authRepository.verifyCurrentAccountPassword(password)
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                AppLog.e(TAG, "resetAppLockWithPassword :: Failed verifying account password", error)
+                false
+            }
+            if (!verified) return@withContext false
+            val cleared = uiState.value.appLockPreferences.copy(
+                isEnabled = false,
+                pinHash = null,
+            )
+            try {
+                appLockPreferenceRepository.setAppLockPreferences(cleared)
+                updateState { state ->
+                    state.copy(
+                        appLockPreferences = cleared,
+                        isAppLocked = false,
+                    )
+                }
+                AppToast.showSuccess(messageRes = R.string.app_lock_reset_success_toast)
+                true
+            } catch (error: IOException) {
+                AppLog.e(TAG, "resetAppLockWithPassword :: Failed clearing app lock preferences", error)
+                AppToast.showError(
+                    message = error.message,
+                    messageRes = R.string.app_lock_save_error,
+                )
+                false
+            }
+        }
 
     private fun updateAppLockPreferences(preferences: AppLockPreferences) {
         updateState { state ->

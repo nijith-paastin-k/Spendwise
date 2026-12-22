@@ -49,7 +49,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.spendwise.R
+import com.example.spendwise.domain.emi.EmiPlan
+import com.example.spendwise.domain.preferences.BudgetPreferences
+import com.example.spendwise.domain.preferences.CurrencyPreferences
+import com.example.spendwise.domain.wallet.Wallet
+import com.example.spendwise.domain.workbook.ImportedTransaction
 import com.example.spendwise.domain.workbook.PeriodSummary
+import com.example.spendwise.ui.wallet.WalletsSummaryCard
 import com.example.spendwise.ui.designsystem.CategorySummaryRow
 import com.example.spendwise.ui.designsystem.FinancialSummaryCard
 import com.example.spendwise.ui.designsystem.LocalOpenDrawer
@@ -81,7 +87,14 @@ fun HomeScreen(
     onQuickAction: (Int) -> Unit,
     onNavigate: (SpendwiseDestination) -> Unit,
     onProfileClick: () -> Unit = {},
-    onNotificationsClick: () -> Unit = {}
+    onNotificationsClick: () -> Unit = {},
+    transactions: List<ImportedTransaction> = emptyList(),
+    emiPlans: List<EmiPlan> = emptyList(),
+    budgetPreferences: BudgetPreferences = BudgetPreferences.DEFAULT,
+    currencyPreferences: CurrencyPreferences = CurrencyPreferences.DEFAULT,
+    wallets: List<Wallet> = emptyList(),
+    onSaveWallet: (Wallet) -> Unit = {},
+    onDeleteWallet: (String) -> Unit = {},
 ) {
     val summary = state.summary
     val isDark = isSpendwiseDarkSurface()
@@ -127,20 +140,18 @@ fun HomeScreen(
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onBackground
                         )
-                        Text(
-                            if (summary.hasData) {
+                        if (summary.hasData) {
+                            Text(
                                 stringResource(
                                     R.string.home_workbook_label,
                                     summary.dateRangeLabel
-                                )
-                            } else {
-                                stringResource(R.string.home_empty_label)
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.secondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.secondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                     Box {
                         SpendwiseGlassIconButton(
@@ -209,24 +220,18 @@ fun HomeScreen(
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.headlineSmall
                     )
-                    SpendwiseGlassPill(
-                        label = if (summary.hasData) {
-                            pluralStringResource(
+                    if (summary.hasData) {
+                        SpendwiseGlassPill(
+                            label = pluralStringResource(
                                 R.plurals.home_entry_count,
                                 summary.transactionCount,
                                 summary.transactionCount
-                            )
-                        } else {
-                            stringResource(R.string.home_status_empty)
-                        },
-                        dotColor = colorResource(
-                            if (summary.hasData) {
+                            ),
+                            dotColor = colorResource(
                                 if (isDark) R.color.income_dark else R.color.income_light
-                            } else {
-                                if (isDark) R.color.information_dark else R.color.information_light
-                            }
+                            )
                         )
-                    )
+                    }
                 }
             }
         }
@@ -258,6 +263,30 @@ fun HomeScreen(
         } else {
             summary.latestMonth?.let { month ->
                 item { HomeMonthlySummaryCards(month) }
+            }
+
+            if (transactions.isNotEmpty()) {
+                item(key = "home-safe-to-spend") {
+                    SafeToSpendCard(
+                        transactions = transactions,
+                        emiPlans = emiPlans,
+                        budgetPreferences = budgetPreferences,
+                        currencyPreferences = currencyPreferences,
+                        onOpenAnalysis = { onNavigate(SpendwiseDestination.ANALYSIS) },
+                    )
+                }
+            }
+
+            if (wallets.isNotEmpty()) {
+                item(key = "home-wallets") {
+                    WalletsSummaryCard(
+                        wallets = wallets,
+                        transactions = transactions,
+                        currencyPreferences = currencyPreferences,
+                        onSaveWallet = onSaveWallet,
+                        onDeleteWallet = onDeleteWallet,
+                    )
+                }
             }
 
             summary.latestDay?.let { day ->

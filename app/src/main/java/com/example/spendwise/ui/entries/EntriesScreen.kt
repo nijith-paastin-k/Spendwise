@@ -13,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,15 +27,20 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -59,8 +65,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.spendwise.R
 import com.example.spendwise.data.workbook.GoogleDriveWorkbookRepository
+import com.example.spendwise.domain.preferences.CategoryPreferences
 import com.example.spendwise.domain.preferences.CurrencyFormatter
 import com.example.spendwise.domain.preferences.CurrencyPreferences
+import com.example.spendwise.domain.preferences.PaymentMethodPreferences
+import com.example.spendwise.domain.wallet.Wallet
 import com.example.spendwise.domain.workbook.DisplayTransaction
 import com.example.spendwise.domain.workbook.DriveSpreadsheet
 import com.example.spendwise.domain.workbook.ImportedTransaction
@@ -83,6 +92,7 @@ import com.example.spendwise.ui.theme.SpendwiseShapes
 import com.example.spendwise.ui.theme.SpendwiseSpacing
 import com.example.spendwise.ui.designsystem.SpendwiseTopBar
 import com.example.spendwise.ui.designsystem.TransactionRow
+import com.example.spendwise.ui.navigation.AdaptiveLayout
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.ApiException
@@ -97,7 +107,10 @@ private const val DRIVE_READONLY_SCOPE = "https://www.googleapis.com/auth/drive.
 fun EntriesScreen(
     state: EntriesUiState,
     onIntent: (EntriesIntent) -> Unit,
-    currencyPreferences: CurrencyPreferences = CurrencyPreferences.DEFAULT
+    currencyPreferences: CurrencyPreferences = CurrencyPreferences.DEFAULT,
+    categoryPreferences: CategoryPreferences = CategoryPreferences.DEFAULT,
+    paymentMethodPreferences: PaymentMethodPreferences = PaymentMethodPreferences.DEFAULT,
+    wallets: List<Wallet> = emptyList(),
 ) {
     val context = LocalContext.current
 
@@ -196,6 +209,41 @@ fun EntriesScreen(
         )
     }
 
+    if (state.showBulkDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { onIntent(EntriesIntent.BulkDeleteDismissed) },
+            title = { Text(stringResource(R.string.entries_bulk_delete_title)) },
+            text = {
+                Text(
+                    stringResource(R.string.entries_bulk_delete_message, state.selectedTransactionIds.size),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { onIntent(EntriesIntent.BulkDeleteConfirmed) }) {
+                    Text(
+                        text = stringResource(R.string.entry_delete_action),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { onIntent(EntriesIntent.BulkDeleteDismissed) }) {
+                    Text(stringResource(R.string.cancel_action))
+                }
+            }
+        )
+    }
+
+    if (state.showBulkCategoryDialog) {
+        BulkCategoryPickerDialog(
+            selectedCount = state.selectedTransactionIds.size,
+            categories = (categoryPreferences.allDebitCategories() + categoryPreferences.allCreditCategories()).distinct(),
+            onSelect = { category -> onIntent(EntriesIntent.BulkCategoryApplied(category)) },
+            onDismiss = { onIntent(EntriesIntent.BulkCategoryDialogDismissed) }
+        )
+    }
+
     val pendingDelete = state.pendingDeleteTransaction
     if (pendingDelete != null) {
         DeleteEntryConfirmDialog(
@@ -207,10 +255,19 @@ fun EntriesScreen(
         state.editorState?.let { editor ->
             EntryEditorDialog(
                 editor = editor,
+                categories = categoryPreferences.allCategoriesFor(editor.type),
+                paymentMethods = paymentMethodPreferences.enabledMethods.map { it.name.replace('_', ' ') },
+                wallets = wallets,
                 onDateChange = { onIntent(EntriesIntent.EditorDateChanged(it)) },
                 onDescriptionChange = { onIntent(EntriesIntent.EditorDescriptionChanged(it)) },
                 onAmountChange = { onIntent(EntriesIntent.EditorAmountChanged(it)) },
                 onTypeSelect = { onIntent(EntriesIntent.EditorTypeSelected(it)) },
+                onNotesChange = { onIntent(EntriesIntent.EditorNotesChanged(it)) },
+                onTagsChange = { onIntent(EntriesIntent.EditorTagsChanged(it)) },
+                onPaymentMethodChange = { onIntent(EntriesIntent.EditorPaymentMethodChanged(it)) },
+                onCategoryOverrideChange = { onIntent(EntriesIntent.EditorCategoryOverrideChanged(it)) },
+                onApplyRuleChange = { onIntent(EntriesIntent.EditorApplyRuleChanged(it)) },
+                onWalletChange = { onIntent(EntriesIntent.EditorWalletChanged(it)) },
                 onSave = { onIntent(EntriesIntent.EditorSaveClicked) },
                 onDelete = editor.transactionId?.let { targetId ->
                     {
@@ -221,7 +278,11 @@ fun EntriesScreen(
                                     date = editor.date,
                                     description = editor.description,
                                     amount = editor.amount.replace(",", "").toBigDecimalOrNull() ?: BigDecimal.ZERO,
-                                    type = editor.type
+                                    type = editor.type,
+                                    notes = editor.notes,
+                                    paymentMethod = editor.paymentMethod,
+                                    categoryOverride = editor.categoryOverride,
+                                    walletId = editor.walletId
                                 )
                             )
                         )
@@ -232,13 +293,22 @@ fun EntriesScreen(
         }
     }
 
-    LazyColumn(
-        contentPadding = PaddingValues(
-            horizontal = SpendwiseSpacing.screen,
-            vertical = SpendwiseSpacing.lg
-        ),
-        verticalArrangement = Arrangement.spacedBy(SpendwiseSpacing.md)
-    ) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val showTwoPane = AdaptiveLayout.isTwoPaneWidth(maxWidth.value.toInt()) &&
+            state.hasImportedWorkbook &&
+            state.importedGroups.isNotEmpty()
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(SpendwiseSpacing.md),
+        ) {
+            LazyColumn(
+                modifier = Modifier.weight(1.35f),
+                contentPadding = PaddingValues(
+                    horizontal = SpendwiseSpacing.screen,
+                    vertical = SpendwiseSpacing.lg
+                ),
+                verticalArrangement = Arrangement.spacedBy(SpendwiseSpacing.md)
+            ) {
         item {
             SpendwiseTopBar(
                 title = stringResource(R.string.nav_entries),
@@ -388,27 +458,55 @@ fun EntriesScreen(
                 )
             }
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(SpendwiseSpacing.xs)) {
-                        EntryFilter.entries.forEach { filter ->
-                            FilterChip(
-                                selected = state.selectedFilter == filter,
-                                onClick = { onIntent(EntriesIntent.FilterSelected(filter)) },
-                                label = { Text(stringResource(filter.labelRes)) }
+                Column(verticalArrangement = Arrangement.spacedBy(SpendwiseSpacing.xs)) {
+                    if (state.isSelectionMode) {
+                        BulkSelectionActionBar(
+                            selectedCount = state.selectedTransactionIds.size,
+                            onSelectAll = { onIntent(EntriesIntent.SelectAllVisible) },
+                            onRecategorize = { onIntent(EntriesIntent.BulkCategoryDialogOpened) },
+                            onDelete = { onIntent(EntriesIntent.BulkDeleteRequested) },
+                            onClear = { onIntent(EntriesIntent.ClearSelection) }
+                        )
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(SpendwiseSpacing.xs)) {
+                                EntryFilter.entries.forEach { filter ->
+                                    FilterChip(
+                                        selected = state.selectedFilter == filter,
+                                        onClick = { onIntent(EntriesIntent.FilterSelected(filter)) },
+                                        label = { Text(stringResource(filter.labelRes)) }
+                                    )
+                                }
+                            }
+                            Text(
+                                text = stringResource(R.string.entries_tap_to_edit_hint),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.secondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
-                    Text(
-                        text = stringResource(R.string.entries_tap_to_edit_hint),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.secondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    state.categoryFilter?.let { activeCategory ->
+                        FilterChip(
+                            selected = true,
+                            onClick = { onIntent(EntriesIntent.CategoryFilterChanged(null)) },
+                            label = {
+                                Text(stringResource(R.string.entries_category_filter_chip, activeCategory))
+                            },
+                            trailingIcon = {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = stringResource(R.string.entries_clear_filter),
+                                    modifier = Modifier.size(SpendwiseDimensions.iconSm)
+                                )
+                            }
+                        )
+                    }
                 }
             }
             if (state.importedGroups.isEmpty()) {
@@ -420,13 +518,15 @@ fun EntriesScreen(
                     )
                 }
             } else {
-                item(key = "entries-totals-summary") {
-                    EntriesTotalsSummaryCard(
-                        totalExpense = state.filteredExpense,
-                        totalIncome = state.filteredIncome,
-                        monthlyTotals = state.monthlyTotals,
-                        currencyPreferences = currencyPreferences
-                    )
+                if (!showTwoPane) {
+                    item(key = "entries-totals-summary") {
+                        EntriesTotalsSummaryCard(
+                            totalExpense = state.filteredExpense,
+                            totalIncome = state.filteredIncome,
+                            monthlyTotals = state.monthlyTotals,
+                            currencyPreferences = currencyPreferences
+                        )
+                    }
                 }
                 state.importedGroups.forEach { group ->
                     item(key = "import-label-${group.dateLabel}") {
@@ -448,11 +548,38 @@ fun EntriesScreen(
                         TransactionGroup(
                             transactions = group.transactions,
                             currencyPreferences = currencyPreferences,
+                            selectedIds = state.selectedTransactionIds,
+                            isSelectionMode = state.isSelectionMode,
                             onEdit = { transaction ->
                                 onIntent(EntriesIntent.EditEntryClicked(transaction))
+                            },
+                            onToggleSelect = { transaction ->
+                                onIntent(EntriesIntent.ToggleTransactionSelection(transaction.id))
                             }
                         )
                     }
+                }
+            }
+        }
+            }
+            if (showTwoPane) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(
+                            top = SpendwiseSpacing.lg,
+                            end = SpendwiseSpacing.screen,
+                            bottom = SpendwiseSpacing.lg,
+                        )
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(SpendwiseSpacing.md),
+                ) {
+                    EntriesTotalsSummaryCard(
+                        totalExpense = state.filteredExpense,
+                        totalIncome = state.filteredIncome,
+                        monthlyTotals = state.monthlyTotals,
+                        currencyPreferences = currencyPreferences,
+                    )
                 }
             }
         }
@@ -606,7 +733,7 @@ private fun toDisplayTransaction(
         amount = CurrencyFormatter.format(transaction.amount, currencyPreferences),
         date = ImportedTransactionAnalytics.formatShortDate(transaction.date),
         isCredit = transaction.type == ImportedTransactionType.CREDIT,
-        category = TransactionCategorizer.categorize(cleanDescription, transaction.type)
+        category = TransactionCategorizer.categorize(transaction)
     )
 }
 
@@ -944,10 +1071,19 @@ private fun ImportGlassTile(
 @Composable
 private fun EntryEditorDialog(
     editor: EntryEditorState,
+    categories: List<String>,
+    paymentMethods: List<String>,
+    wallets: List<Wallet>,
     onDateChange: (String) -> Unit,
     onDescriptionChange: (String) -> Unit,
     onAmountChange: (String) -> Unit,
     onTypeSelect: (ImportedTransactionType) -> Unit,
+    onNotesChange: (String) -> Unit,
+    onTagsChange: (String) -> Unit,
+    onPaymentMethodChange: (String?) -> Unit,
+    onCategoryOverrideChange: (String?) -> Unit,
+    onApplyRuleChange: (Boolean) -> Unit,
+    onWalletChange: (String?) -> Unit,
     onSave: () -> Unit,
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit
@@ -963,7 +1099,12 @@ private fun EntryEditorDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(SpendwiseSpacing.sm)) {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = SpendwiseDimensions.dialogListMaxHeight)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(SpendwiseSpacing.sm)
+            ) {
                 OutlinedTextField(
                     value = editor.date,
                     onValueChange = onDateChange,
@@ -991,7 +1132,7 @@ private fun EntryEditorDialog(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Decimal,
-                        imeAction = ImeAction.Done
+                        imeAction = ImeAction.Next
                     )
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(SpendwiseSpacing.xxs)) {
@@ -1013,6 +1154,118 @@ private fun EntryEditorDialog(
                         )
                     }
                 }
+                Column(verticalArrangement = Arrangement.spacedBy(SpendwiseSpacing.xxs)) {
+                    Text(
+                        text = stringResource(R.string.entry_field_category_override),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(SpendwiseSpacing.xs)
+                    ) {
+                        FilterChip(
+                            selected = editor.categoryOverride == null,
+                            onClick = { onCategoryOverrideChange(null) },
+                            label = { Text(stringResource(R.string.entry_category_auto)) }
+                        )
+                        categories.forEach { category ->
+                            FilterChip(
+                                selected = editor.categoryOverride == category,
+                                onClick = { onCategoryOverrideChange(category) },
+                                label = { Text(category) }
+                            )
+                        }
+                    }
+                    if (editor.categoryOverride != null && editor.description.isNotBlank()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.clickable { onApplyRuleChange(!editor.applyCategoryRuleToMerchant) }
+                        ) {
+                            Checkbox(
+                                checked = editor.applyCategoryRuleToMerchant,
+                                onCheckedChange = onApplyRuleChange
+                            )
+                            Text(
+                                text = stringResource(R.string.entry_apply_rule_label),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+                if (paymentMethods.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(SpendwiseSpacing.xxs)) {
+                        Text(
+                            text = stringResource(R.string.entry_field_payment_method),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(SpendwiseSpacing.xs)
+                        ) {
+                            FilterChip(
+                                selected = editor.paymentMethod == null,
+                                onClick = { onPaymentMethodChange(null) },
+                                label = { Text(stringResource(R.string.entry_payment_none)) }
+                            )
+                            paymentMethods.forEach { method ->
+                                FilterChip(
+                                    selected = editor.paymentMethod == method,
+                                    onClick = { onPaymentMethodChange(method) },
+                                    label = { Text(method) }
+                                )
+                            }
+                        }
+                    }
+                }
+                if (wallets.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(SpendwiseSpacing.xxs)) {
+                        Text(
+                            text = stringResource(R.string.entry_field_wallet),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(SpendwiseSpacing.xs)
+                        ) {
+                            FilterChip(
+                                selected = editor.walletId == null,
+                                onClick = { onWalletChange(null) },
+                                label = { Text(stringResource(R.string.entry_wallet_none)) }
+                            )
+                            wallets.forEach { wallet ->
+                                FilterChip(
+                                    selected = editor.walletId == wallet.id,
+                                    onClick = { onWalletChange(wallet.id) },
+                                    label = { Text(wallet.name) }
+                                )
+                            }
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = editor.tagsInput,
+                    onValueChange = onTagsChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.entry_field_tags)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
+                )
+                OutlinedTextField(
+                    value = editor.notes,
+                    onValueChange = onNotesChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.entry_field_notes)) },
+                    maxLines = 3
+                )
                 editor.validationErrorRes?.let { errorRes ->
                     Text(
                         text = stringResource(errorRes),
@@ -1040,6 +1293,93 @@ private fun EntryEditorDialog(
                 TextButton(onClick = onDismiss) {
                     Text(stringResource(R.string.cancel_action))
                 }
+            }
+        }
+    )
+}
+
+@Composable
+private fun BulkSelectionActionBar(
+    selectedCount: Int,
+    onSelectAll: () -> Unit,
+    onRecategorize: () -> Unit,
+    onDelete: () -> Unit,
+    onClear: () -> Unit
+) {
+    SpendwiseCard {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = SpendwiseSpacing.sm, vertical = SpendwiseSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onClear) {
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cancel_action))
+                }
+                Text(
+                    text = stringResource(R.string.entries_selected_count, selectedCount),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onSelectAll) {
+                    Text(stringResource(R.string.entries_select_all))
+                }
+                TextButton(onClick = onRecategorize) {
+                    Text(stringResource(R.string.entries_bulk_category))
+                }
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        imageVector = Icons.Filled.Delete,
+                        contentDescription = stringResource(R.string.entry_delete_action),
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BulkCategoryPickerDialog(
+    selectedCount: Int,
+    categories: List<String>,
+    onSelect: (String?) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.entries_bulk_category_title, selectedCount)) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = SpendwiseDimensions.dialogListMaxHeight)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(SpendwiseSpacing.xxs)
+            ) {
+                TextButton(
+                    onClick = { onSelect(null) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.entry_category_auto))
+                }
+                categories.forEach { category ->
+                    TextButton(
+                        onClick = { onSelect(category) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(category)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel_action))
             }
         }
     )
@@ -1128,14 +1468,21 @@ private fun MergeOrReplaceImportDialog(
 private fun TransactionGroup(
     transactions: List<ImportedTransaction>,
     currencyPreferences: CurrencyPreferences,
-    onEdit: (ImportedTransaction) -> Unit
+    selectedIds: Set<String> = emptySet(),
+    isSelectionMode: Boolean = false,
+    onEdit: (ImportedTransaction) -> Unit,
+    onToggleSelect: (ImportedTransaction) -> Unit = {}
 ) {
     SpendwiseCard {
         Column(Modifier.fillMaxWidth().padding(horizontal = SpendwiseSpacing.md)) {
             transactions.forEachIndexed { index, transaction ->
                 TransactionRow(
                     transaction = toDisplayTransaction(transaction, currencyPreferences),
-                    onClick = { onEdit(transaction) }
+                    selected = transaction.id in selectedIds,
+                    onClick = {
+                        if (isSelectionMode) onToggleSelect(transaction) else onEdit(transaction)
+                    },
+                    onLongClick = { onToggleSelect(transaction) }
                 )
                 if (index != transactions.lastIndex) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)

@@ -19,12 +19,14 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +34,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +55,7 @@ import com.example.spendwise.ui.theme.SpendwiseDimensions
 import com.example.spendwise.ui.theme.SpendwiseShapes
 import com.example.spendwise.ui.theme.SpendwiseSpacing
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -60,10 +64,14 @@ fun AppLockOverlay(
     onVerifyPin: (String) -> Boolean,
     onUnlocked: () -> Unit,
     modifier: Modifier = Modifier,
+    canResetWithPassword: Boolean = false,
+    onResetWithPassword: (suspend (String) -> Boolean)? = null,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val pinState = remember { TextFieldState() }
     var showError by remember { mutableStateOf(false) }
+    var showResetDialog by remember { mutableStateOf(false) }
     var failedAttempts by remember { mutableIntStateOf(0) }
     var lockedUntilMillis by remember { mutableLongStateOf(0L) }
     var remainingLockoutSeconds by remember { mutableIntStateOf(0) }
@@ -227,7 +235,82 @@ fun AppLockOverlay(
                     Text(stringResource(R.string.app_lock_use_biometric_action))
                 }
             }
+
+            if (canResetWithPassword && onResetWithPassword != null) {
+                TextButton(
+                    onClick = { showResetDialog = true },
+                    modifier = Modifier.testTag("app-lock-forgot-pin-button"),
+                ) {
+                    Text(stringResource(R.string.app_lock_forgot_pin_action))
+                }
+            }
         }
+    }
+
+    if (showResetDialog && onResetWithPassword != null) {
+        val passwordState = remember { TextFieldState() }
+        var resetError by remember { mutableStateOf(false) }
+        var isResetting by remember { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = { if (!isResetting) showResetDialog = false },
+            title = { Text(stringResource(R.string.app_lock_reset_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(SpendwiseSpacing.sm)) {
+                    Text(
+                        text = stringResource(R.string.app_lock_reset_message),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    OutlinedSecureTextField(
+                        state = passwordState,
+                        label = { Text(stringResource(R.string.app_lock_reset_password_label)) },
+                        isError = resetError,
+                        enabled = !isResetting,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("app-lock-reset-password-input"),
+                    )
+                    if (resetError) {
+                        Text(
+                            text = stringResource(R.string.app_lock_reset_error_wrong_password),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val candidate = passwordState.text.toString()
+                        isResetting = true
+                        resetError = false
+                        scope.launch {
+                            val resetSucceeded = onResetWithPassword(candidate)
+                            isResetting = false
+                            if (resetSucceeded) {
+                                passwordState.clearText()
+                                showResetDialog = false
+                                onUnlocked()
+                            } else {
+                                resetError = true
+                            }
+                        }
+                    },
+                    enabled = !isResetting,
+                    modifier = Modifier.testTag("app-lock-reset-confirm-button"),
+                ) {
+                    Text(stringResource(R.string.app_lock_reset_confirm_action))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showResetDialog = false },
+                    enabled = !isResetting,
+                ) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+        )
     }
 }
 

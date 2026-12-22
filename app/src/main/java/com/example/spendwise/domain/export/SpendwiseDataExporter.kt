@@ -23,12 +23,12 @@ object SpendwiseDataExporter {
         currencyPreferences: CurrencyPreferences,
     ): String {
         val builder = StringBuilder()
-        builder.appendLine("Date,Description,Category,Type,Amount,Currency")
+        builder.appendLine("Date,Description,Category,Type,Amount,Currency,Notes,Tags,Payment Method")
         val sorted = transactions.sortedByDescending { it.date }
         val currencyCode = currencyPreferences.currency.code
         for (transaction in sorted) {
             val cleanedDescription = TransactionDescriptionCleaner.clean(transaction.description)
-            val category = TransactionCategorizer.categorize(cleanedDescription, transaction.type)
+            val category = TransactionCategorizer.categorize(transaction)
             val converted = currencyPreferences.convert(transaction.amount)
             val amountString = if (converted.compareTo(BigDecimal.ZERO) == 0) {
                 "0"
@@ -46,6 +46,12 @@ object SpendwiseDataExporter {
                 .append(csvField(amountString))
                 .append(',')
                 .append(csvField(currencyCode))
+                .append(',')
+                .append(csvField(transaction.notes))
+                .append(',')
+                .append(csvField(transaction.tags.joinToString("; ")))
+                .append(',')
+                .append(csvField(transaction.paymentMethod.orEmpty()))
                 .append('\n')
         }
         return builder.toString()

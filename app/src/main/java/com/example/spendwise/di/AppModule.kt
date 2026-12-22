@@ -12,8 +12,11 @@ import com.example.spendwise.data.preferences.NotificationPreferenceDataStore
 import com.example.spendwise.data.preferences.OpenExchangeRateRepository
 import com.example.spendwise.data.preferences.PaymentMethodPreferenceDataStore
 import com.example.spendwise.data.preferences.ThemePreferenceDataStore
+import com.example.spendwise.data.savings.SavingsGoalDataStore
+import com.example.spendwise.data.wallet.WalletDataStore
 import com.example.spendwise.data.workbook.GoogleDriveWorkbookRepository
 import com.example.spendwise.data.workbook.LocalImportedTransactionStore
+import com.example.spendwise.data.workbook.TrackedBillsDataStore
 import com.example.spendwise.data.workbook.XlsxWorkbookImportRepository
 import com.example.spendwise.domain.auth.AuthRepository
 import com.example.spendwise.domain.emi.EmiRepository
@@ -27,8 +30,11 @@ import com.example.spendwise.domain.preferences.ExchangeRateRepository
 import com.example.spendwise.domain.preferences.NotificationPreferenceRepository
 import com.example.spendwise.domain.preferences.PaymentMethodPreferenceRepository
 import com.example.spendwise.domain.preferences.ThemePreferenceRepository
+import com.example.spendwise.domain.savings.SavingsGoalRepository
+import com.example.spendwise.domain.wallet.WalletRepository
 import com.example.spendwise.domain.workbook.GoogleDriveRepository
 import com.example.spendwise.domain.workbook.ImportedTransactionStore
+import com.example.spendwise.domain.workbook.TrackedBillsRepository
 import com.example.spendwise.domain.workbook.WorkbookImportRepository
 import dagger.Binds
 import dagger.Module
@@ -130,4 +136,22 @@ abstract class AppModule {
     abstract fun bindNotificationMessageRepository(
         implementation: LocalNotificationMessageDataStore,
     ): NotificationMessageRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSavingsGoalRepository(
+        implementation: SavingsGoalDataStore,
+    ): SavingsGoalRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindTrackedBillsRepository(
+        implementation: TrackedBillsDataStore,
+    ): TrackedBillsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindWalletRepository(
+        implementation: WalletDataStore,
+    ): WalletRepository
 }

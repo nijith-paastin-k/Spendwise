@@ -7,6 +7,7 @@ import com.example.spendwise.core.logging.AppLog
 import com.example.spendwise.core.mvi.MviViewModel
 import com.example.spendwise.domain.notifications.NotificationMessage
 import com.example.spendwise.domain.notifications.NotificationMessageRepository
+import com.example.spendwise.domain.preferences.CategoryPreferenceRepository
 import com.example.spendwise.domain.preferences.NotificationCategory
 import com.example.spendwise.domain.workbook.DriveSpreadsheet
 import com.example.spendwise.domain.workbook.GoogleDriveRepository
@@ -15,6 +16,7 @@ import com.example.spendwise.domain.workbook.ImportedTransactionStore
 import com.example.spendwise.domain.workbook.ImportedTransactionType
 import com.example.spendwise.domain.workbook.TransactionCategorizer
 import com.example.spendwise.domain.workbook.TransactionDescriptionCleaner
+import com.example.spendwise.domain.workbook.TransactionMetadata
 import com.example.spendwise.domain.workbook.WorkbookImportException
 import com.example.spendwise.domain.workbook.WorkbookImportFailure
 import com.example.spendwise.domain.workbook.WorkbookImportRepository
@@ -32,6 +34,7 @@ import java.util.TimeZone
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -39,7 +42,8 @@ class EntriesViewModel @Inject constructor(
     private val workbookImportRepository: WorkbookImportRepository,
     private val googleDriveRepository: GoogleDriveRepository,
     private val importedTransactionStore: ImportedTransactionStore,
-    private val notificationMessageRepository: NotificationMessageRepository
+    private val notificationMessageRepository: NotificationMessageRepository,
+    private val categoryPreferenceRepository: CategoryPreferenceRepository
 ) : MviViewModel<EntriesIntent, EntriesUiState, EntriesEffect>(EntriesUiState()) {
 
     private var activeDriveAccessToken: String? = null
@@ -59,7 +63,8 @@ class EntriesViewModel @Inject constructor(
                         ),
                         transactions = session.transactions,
                         query = state.query,
-                        filter = state.selectedFilter
+                        filter = state.selectedFilter,
+                        categoryFilter = state.categoryFilter
                     )
                 }
             }
@@ -76,7 +81,8 @@ class EntriesViewModel @Inject constructor(
                         state = state.copy(query = query),
                         transactions = transactions,
                         query = query,
-                        filter = state.selectedFilter
+                        filter = state.selectedFilter,
+                        categoryFilter = state.categoryFilter
                     )
                 }
 
@@ -87,7 +93,21 @@ class EntriesViewModel @Inject constructor(
                         state = state.copy(selectedFilter = intent.filter),
                         transactions = transactions,
                         query = state.query,
-                        filter = intent.filter
+                        filter = intent.filter,
+                        categoryFilter = state.categoryFilter
+                    )
+                }
+
+            is EntriesIntent.CategoryFilterChanged ->
+                updateState { state ->
+                    val transactions = importedTransactionStore.session.value.transactions
+                    val normalized = intent.category?.trim()?.takeIf { it.isNotEmpty() }
+                    applyTransactionsToState(
+                        state = state.copy(categoryFilter = normalized),
+                        transactions = transactions,
+                        query = state.query,
+                        filter = state.selectedFilter,
+                        categoryFilter = normalized
                     )
                 }
 
@@ -191,7 +211,12 @@ class EntriesViewModel @Inject constructor(
                             date = tx.date,
                             description = tx.description,
                             amount = rawAmount,
-                            type = tx.type
+                            type = tx.type,
+                            notes = tx.notes,
+                            tagsInput = TransactionMetadata.formatTags(tx.tags),
+                            paymentMethod = tx.paymentMethod,
+                            categoryOverride = tx.categoryOverride,
+                            walletId = tx.walletId
                         )
                     )
                 }
@@ -236,6 +261,40 @@ class EntriesViewModel @Inject constructor(
                     )
                 }
 
+            is EntriesIntent.EditorNotesChanged ->
+                updateState { state ->
+                    state.copy(editorState = state.editorState?.copy(notes = intent.value))
+                }
+
+            is EntriesIntent.EditorTagsChanged ->
+                updateState { state ->
+                    state.copy(editorState = state.editorState?.copy(tagsInput = intent.value))
+                }
+
+            is EntriesIntent.EditorPaymentMethodChanged ->
+                updateState { state ->
+                    state.copy(editorState = state.editorState?.copy(paymentMethod = intent.method))
+                }
+
+            is EntriesIntent.EditorCategoryOverrideChanged ->
+                updateState { state ->
+                    state.copy(
+                        editorState = state.editorState?.copy(
+                            categoryOverride = intent.category?.trim()?.takeIf { it.isNotEmpty() }
+                        )
+                    )
+                }
+
+            is EntriesIntent.EditorApplyRuleChanged ->
+                updateState { state ->
+                    state.copy(editorState = state.editorState?.copy(applyCategoryRuleToMerchant = intent.enabled))
+                }
+
+            is EntriesIntent.EditorWalletChanged ->
+                updateState { state ->
+                    state.copy(editorState = state.editorState?.copy(walletId = intent.walletId))
+                }
+
             EntriesIntent.EditorSaveClicked -> saveEditedEntry()
 
             EntriesIntent.EditorDismissed ->
@@ -255,6 +314,53 @@ class EntriesViewModel @Inject constructor(
 
             EntriesIntent.PendingImportDismissed ->
                 updateState { state -> state.copy(pendingImport = null) }
+
+            is EntriesIntent.ToggleTransactionSelection ->
+                updateState { state ->
+                    val next = if (intent.id in state.selectedTransactionIds) {
+                        state.selectedTransactionIds - intent.id
+                    } else {
+                        state.selectedTransactionIds + intent.id
+                    }
+                    state.copy(selectedTransactionIds = next)
+                }
+
+            EntriesIntent.SelectAllVisible ->
+                updateState { state ->
+                    val visibleIds = state.importedGroups.flatMap { group -> group.transactions.map { it.id } }.toSet()
+                    state.copy(selectedTransactionIds = visibleIds)
+                }
+
+            EntriesIntent.ClearSelection ->
+                updateState { state ->
+                    state.copy(
+                        selectedTransactionIds = emptySet(),
+                        showBulkDeleteConfirm = false,
+                        showBulkCategoryDialog = false
+                    )
+                }
+
+            EntriesIntent.BulkDeleteRequested ->
+                updateState { state ->
+                    if (state.selectedTransactionIds.isEmpty()) state
+                    else state.copy(showBulkDeleteConfirm = true)
+                }
+
+            EntriesIntent.BulkDeleteConfirmed -> confirmBulkDelete()
+
+            EntriesIntent.BulkDeleteDismissed ->
+                updateState { state -> state.copy(showBulkDeleteConfirm = false) }
+
+            EntriesIntent.BulkCategoryDialogOpened ->
+                updateState { state ->
+                    if (state.selectedTransactionIds.isEmpty()) state
+                    else state.copy(showBulkCategoryDialog = true)
+                }
+
+            EntriesIntent.BulkCategoryDialogDismissed ->
+                updateState { state -> state.copy(showBulkCategoryDialog = false) }
+
+            is EntriesIntent.BulkCategoryApplied -> applyBulkCategory(intent.category)
         }
     }
 
@@ -413,7 +519,8 @@ class EntriesViewModel @Inject constructor(
                     ),
                     transactions = transactions,
                     query = state.query,
-                    filter = state.selectedFilter
+                    filter = state.selectedFilter,
+                    categoryFilter = state.categoryFilter
                 )
             }
         } catch (exception: Exception) {
@@ -494,13 +601,23 @@ class EntriesViewModel @Inject constructor(
             }
             return
         }
+        val notes = editor.notes.trim()
+        val tags = TransactionMetadata.parseTags(editor.tagsInput)
+        val paymentMethod = editor.paymentMethod?.trim()?.takeIf { it.isNotEmpty() }
+        val categoryOverride = editor.categoryOverride?.trim()?.takeIf { it.isNotEmpty() }
+        val walletId = editor.walletId?.trim()?.takeIf { it.isNotEmpty() }
         if (editor.mode == EntryEditorMode.ADD) {
             val newTransaction = ImportedTransaction(
                 id = "manual_${UUID.randomUUID()}",
                 date = date,
                 description = description,
                 amount = amount,
-                type = editor.type
+                type = editor.type,
+                notes = notes,
+                tags = tags,
+                paymentMethod = paymentMethod,
+                categoryOverride = categoryOverride,
+                walletId = walletId
             )
             importedTransactionStore.addTransaction(newTransaction)
             AppToast.showSuccess(messageRes = R.string.entry_added_success)
@@ -517,7 +634,12 @@ class EntriesViewModel @Inject constructor(
                 date = date,
                 description = description,
                 amount = amount,
-                type = editor.type
+                type = editor.type,
+                notes = notes,
+                tags = tags,
+                paymentMethod = paymentMethod,
+                categoryOverride = categoryOverride,
+                walletId = walletId
             )
             importedTransactionStore.updateTransaction(updated)
             AppToast.showSuccess(messageRes = R.string.entry_updated_success)
@@ -528,7 +650,62 @@ class EntriesViewModel @Inject constructor(
                 )
             }
         }
+        if (editor.applyCategoryRuleToMerchant && categoryOverride != null) {
+            val keyword = TransactionDescriptionCleaner.clean(description)
+            if (keyword.isNotBlank()) {
+                viewModelScope.launch(Dispatchers.IO) {
+                    try {
+                        val current = categoryPreferenceRepository.categoryPreferences.first()
+                        val updatedRules = current.addOrUpdateRule(
+                            keyword = keyword,
+                            category = categoryOverride,
+                            type = editor.type
+                        )
+                        TransactionCategorizer.updatePreferences(updatedRules)
+                        categoryPreferenceRepository.setCategoryPreferences(updatedRules)
+                    } catch (error: IOException) {
+                        AppLog.e(TAG, "saveEditedEntry :: Failed to save merchant category rule", error)
+                    }
+                }
+            }
+        }
         refreshFromStore { state -> state.copy(editorState = null) }
+    }
+
+    private fun confirmBulkDelete() {
+        val ids = uiState.value.selectedTransactionIds
+        if (ids.isEmpty()) return
+        importedTransactionStore.deleteTransactions(ids)
+        AppToast.showSuccess(
+            message = "Deleted ${ids.size} entries."
+        )
+        viewModelScope.launch(Dispatchers.IO) {
+            recordActivity(
+                title = "Entries deleted",
+                body = "Removed ${ids.size} selected entries."
+            )
+        }
+        refreshFromStore { state ->
+            state.copy(
+                selectedTransactionIds = emptySet(),
+                showBulkDeleteConfirm = false
+            )
+        }
+    }
+
+    private fun applyBulkCategory(category: String?) {
+        val ids = uiState.value.selectedTransactionIds
+        if (ids.isEmpty()) return
+        importedTransactionStore.recategorizeTransactions(ids, category)
+        AppToast.showSuccess(
+            message = "Updated category for ${ids.size} entries."
+        )
+        refreshFromStore { state ->
+            state.copy(
+                selectedTransactionIds = emptySet(),
+                showBulkCategoryDialog = false
+            )
+        }
     }
 
     private fun confirmDeleteEntry() {
@@ -561,7 +738,8 @@ class EntriesViewModel @Inject constructor(
                 state = updated,
                 transactions = session.transactions,
                 query = updated.query,
-                filter = updated.selectedFilter
+                filter = updated.selectedFilter,
+                categoryFilter = updated.categoryFilter
             )
         }
     }
@@ -584,7 +762,8 @@ class EntriesViewModel @Inject constructor(
         state: EntriesUiState,
         transactions: List<ImportedTransaction>,
         query: String,
-        filter: EntryFilter
+        filter: EntryFilter,
+        categoryFilter: String?
     ): EntriesUiState {
         if (transactions.isEmpty()) {
             return state.copy(
@@ -598,7 +777,7 @@ class EntriesViewModel @Inject constructor(
             val description = TransactionDescriptionCleaner.clean(tx.description)
             if (description == tx.description) tx else tx.copy(description = description)
         }
-        val filtered = filterTransactions(cleaned, query, filter)
+        val filtered = filterTransactions(cleaned, query, filter, categoryFilter)
         val filteredExpense = filtered
             .filter { it.type == ImportedTransactionType.DEBIT }
             .fold(BigDecimal.ZERO) { acc, tx -> acc + tx.amount }
@@ -615,7 +794,7 @@ class EntriesViewModel @Inject constructor(
                     .filter { it.type == ImportedTransactionType.CREDIT }
                     .fold(BigDecimal.ZERO) { acc, tx -> acc + tx.amount }
                 val categoryTotals = debits
-                    .groupBy { TransactionCategorizer.categorize(it.description, it.type) }
+                    .groupBy { TransactionCategorizer.categorize(it) }
                     .map { [category, catEntries] ->
                         DayCategoryTotal(
                             category = category,
@@ -681,23 +860,30 @@ class EntriesViewModel @Inject constructor(
     private fun filterTransactions(
         transactions: List<ImportedTransaction>,
         query: String,
-        filter: EntryFilter
+        filter: EntryFilter,
+        categoryFilter: String?
     ): List<ImportedTransaction> {
         val normalizedQuery = query.trim()
+        val normalizedCategoryFilter = categoryFilter?.trim()?.takeIf { it.isNotEmpty() }
         return transactions.filter { transaction ->
             val matchesType = when (filter) {
                 EntryFilter.ALL -> true
                 EntryFilter.CREDIT -> transaction.type == ImportedTransactionType.CREDIT
                 EntryFilter.DEBIT -> transaction.type == ImportedTransactionType.DEBIT
             }
-            val category = TransactionCategorizer.categorize(transaction.description, transaction.type)
+            val category = TransactionCategorizer.categorize(transaction)
+            val matchesCategory = normalizedCategoryFilter == null ||
+                category.equals(normalizedCategoryFilter, ignoreCase = true)
             val matchesQuery = normalizedQuery.isEmpty() ||
                 transaction.description.contains(normalizedQuery, ignoreCase = true) ||
+                transaction.notes.contains(normalizedQuery, ignoreCase = true) ||
+                transaction.tags.any { tag -> tag.contains(normalizedQuery, ignoreCase = true) } ||
                 category.contains(normalizedQuery, ignoreCase = true) ||
+                transaction.paymentMethod?.contains(normalizedQuery, ignoreCase = true) == true ||
                 transaction.amount.toPlainString().contains(normalizedQuery, ignoreCase = true) ||
                 transaction.date.contains(normalizedQuery, ignoreCase = true) ||
                 transaction.type.name.contains(normalizedQuery, ignoreCase = true)
-            matchesType && matchesQuery
+            matchesType && matchesCategory && matchesQuery
         }
     }
 

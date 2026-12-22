@@ -17,6 +17,7 @@ enum class AnalysisDateRange(
     LAST_3M(R.string.analysis_range_3m, 3),
     LAST_6M(R.string.analysis_range_6m, 6),
     LAST_1Y(R.string.analysis_range_1y, 12),
+    CUSTOM(R.string.analysis_range_custom, null),
 }
 
 object AnalysisFilter {
@@ -24,9 +25,19 @@ object AnalysisFilter {
         transactions: List<ImportedTransaction>,
         range: AnalysisDateRange,
         asOfDate: String = todayIsoDate(),
+        customStartDate: String? = null,
+        customEndDate: String? = null,
     ): List<ImportedTransaction> {
-        val monthsBack = range.monthsBack ?: return transactions
         if (transactions.isEmpty()) return emptyList()
+        if (range == AnalysisDateRange.CUSTOM) {
+            val start = customStartDate?.trim()?.takeIf { it.length == 10 }
+            val end = customEndDate?.trim()?.takeIf { it.length == 10 }
+            if (start == null && end == null) return transactions
+            return transactions.filter { tx ->
+                (start == null || tx.date >= start) && (end == null || tx.date <= end)
+            }
+        }
+        val monthsBack = range.monthsBack ?: return transactions
         val cutoff = subtractMonthsIsoDate(asOfDate, monthsBack) ?: return transactions
         return transactions.filter { it.date >= cutoff && it.date <= asOfDate }
     }

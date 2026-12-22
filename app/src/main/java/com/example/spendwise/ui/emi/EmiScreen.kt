@@ -9,6 +9,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -92,6 +93,7 @@ import com.example.spendwise.ui.theme.SpendwiseDimensions
 import com.example.spendwise.ui.theme.SpendwiseShapes
 import com.example.spendwise.ui.theme.SpendwiseSpacing
 import com.example.spendwise.ui.designsystem.SpendwiseTopBar
+import com.example.spendwise.ui.navigation.AdaptiveLayout
 import java.text.ParsePosition
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -113,13 +115,22 @@ fun EmiScreen(
         uri?.let { onIntent(EmiIntent.RepaymentScheduleSelected(it.toString())) }
     }
 
-    LazyColumn(
-        contentPadding = PaddingValues(
-            horizontal = SpendwiseSpacing.screen,
-            vertical = SpendwiseSpacing.lg,
-        ),
-        verticalArrangement = Arrangement.spacedBy(SpendwiseSpacing.lg),
-    ) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val showTwoPane = AdaptiveLayout.isTwoPaneWidth(maxWidth.value.toInt()) &&
+            state.selectedSection == EmiSection.SCHEDULES &&
+            state.plans.isNotEmpty()
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(SpendwiseSpacing.md),
+        ) {
+            LazyColumn(
+                modifier = Modifier.weight(1.35f),
+                contentPadding = PaddingValues(
+                    horizontal = SpendwiseSpacing.screen,
+                    vertical = SpendwiseSpacing.lg,
+                ),
+                verticalArrangement = Arrangement.spacedBy(SpendwiseSpacing.lg),
+            ) {
         item {
             SpendwiseTopBar(
                 title = stringResource(R.string.nav_emis),
@@ -229,26 +240,28 @@ fun EmiScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(SpendwiseSpacing.sm)) {
                     SectionHeader(stringResource(R.string.emi_my_schedules))
                     if (state.plans.isNotEmpty()) {
-                        val activeCount = state.activePlans.size
-                        FinancialSummaryCard(
-                            title = stringResource(R.string.emi_monthly_commitment),
-                            amount = CurrencyFormatter.format(
-                                amount = state.totalMonthlyCommitment,
-                                preferences = currencyPreferences,
-                                allowCompact = true,
-                            ),
-                            supportingText = pluralStringResource(
-                                R.plurals.emi_active_summary,
-                                activeCount,
-                                activeCount,
-                                CurrencyFormatter.format(
-                                    amount = state.totalRemainingBalance,
+                        if (!showTwoPane) {
+                            val activeCount = state.activePlans.size
+                            FinancialSummaryCard(
+                                title = stringResource(R.string.emi_monthly_commitment),
+                                amount = CurrencyFormatter.format(
+                                    amount = state.totalMonthlyCommitment,
                                     preferences = currencyPreferences,
                                     allowCompact = true,
                                 ),
-                            ),
-                            isIncome = false,
-                        )
+                                supportingText = pluralStringResource(
+                                    R.plurals.emi_active_summary,
+                                    activeCount,
+                                    activeCount,
+                                    CurrencyFormatter.format(
+                                        amount = state.totalRemainingBalance,
+                                        preferences = currencyPreferences,
+                                        allowCompact = true,
+                                    ),
+                                ),
+                                isIncome = false,
+                            )
+                        }
                     } else {
                         EmptyState(
                             title = stringResource(R.string.emi_no_schedules_title),
@@ -272,6 +285,15 @@ fun EmiScreen(
                     onDelete = { onIntent(EmiIntent.DeleteRequested(plan.id)) },
                     onOpenSchedule = { selectedSchedulePlan = plan },
                 )
+            }
+
+            if (!showTwoPane && state.activePlans.isNotEmpty()) {
+                item(key = "emi-payoff-planner") {
+                    EmiPayoffPlannerCard(
+                        plans = state.plans,
+                        currencyPreferences = currencyPreferences,
+                    )
+                }
             }
 
             item { SectionHeader(stringResource(R.string.emi_imported_section)) }
@@ -372,6 +394,48 @@ fun EmiScreen(
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
+                    }
+                }
+            }
+        }
+    }
+            if (showTwoPane) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(
+                            top = SpendwiseSpacing.lg,
+                            end = SpendwiseSpacing.screen,
+                            bottom = SpendwiseSpacing.lg,
+                        )
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(SpendwiseSpacing.lg),
+                ) {
+                    val activeCount = state.activePlans.size
+                    FinancialSummaryCard(
+                        title = stringResource(R.string.emi_monthly_commitment),
+                        amount = CurrencyFormatter.format(
+                            amount = state.totalMonthlyCommitment,
+                            preferences = currencyPreferences,
+                            allowCompact = true,
+                        ),
+                        supportingText = pluralStringResource(
+                            R.plurals.emi_active_summary,
+                            activeCount,
+                            activeCount,
+                            CurrencyFormatter.format(
+                                amount = state.totalRemainingBalance,
+                                preferences = currencyPreferences,
+                                allowCompact = true,
+                            ),
+                        ),
+                        isIncome = false,
+                    )
+                    if (state.activePlans.isNotEmpty()) {
+                        EmiPayoffPlannerCard(
+                            plans = state.plans,
+                            currencyPreferences = currencyPreferences,
+                        )
                     }
                 }
             }
@@ -737,10 +801,14 @@ private fun EmiPlanCard(
                                     Spacer(modifier = Modifier.width(SpendwiseSpacing.xs))
                                     TextButton(onClick = { onSetPaid(insight.matchedDebitCount) }) {
                                         Text(
-                                            text = stringResource(
-                                                R.string.emi_apply_paid_count_action,
-                                                insight.matchedDebitCount,
-                                            ),
+                                            text = if (insight.matchedDebitCount == plan.paidInstallments + 1) {
+                                                stringResource(R.string.emi_auto_match_confirm_action)
+                                            } else {
+                                                stringResource(
+                                                    R.string.emi_apply_paid_count_action,
+                                                    insight.matchedDebitCount,
+                                                )
+                                            },
                                             style = MaterialTheme.typography.labelMedium,
                                         )
                                     }

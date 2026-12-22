@@ -117,6 +117,15 @@ object TransactionCategorizer {
     )
 
     fun categorize(
+        transaction: ImportedTransaction,
+        preferences: CategoryPreferences = activePreferences,
+    ): String {
+        val manual = transaction.categoryOverride?.trim()?.takeIf { it.isNotEmpty() }
+        if (manual != null) return manual
+        return categorize(transaction.description, transaction.type, preferences)
+    }
+
+    fun categorize(
         description: String,
         type: ImportedTransactionType,
         preferences: CategoryPreferences = activePreferences,

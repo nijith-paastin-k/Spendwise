@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -64,6 +65,21 @@ class LocalImportedTransactionStore @Inject constructor(
                         mutableSession.value = loaded
                     }
                 }
+            }
+        }
+    }
+
+    override suspend fun readTransactionsForAccount(accountId: String?): List<ImportedTransaction> {
+        val normalized = AccountScopeKey.sanitize(accountId) ?: return emptyList()
+        synchronized(stateLock) {
+            if (activeAccountId == normalized && mutableSession.value.transactions.isNotEmpty()) {
+                return mutableSession.value.transactions
+            }
+        }
+        return withContext(Dispatchers.IO) {
+            synchronized(writeLock) {
+                migrateLegacyFileIfNeeded(normalized)
+                readSessionFromDisk(normalized)?.transactions.orEmpty()
             }
         }
     }
@@ -145,14 +161,41 @@ class LocalImportedTransactionStore @Inject constructor(
     }
 
     override fun deleteTransaction(id: String) {
+        deleteTransactions(setOf(id))
+    }
+
+    override fun deleteTransactions(ids: Set<String>) {
+        if (ids.isEmpty()) return
         val updated = synchronized(stateLock) {
             val current = mutableSession.value
-            val nextList = current.transactions.filterNot { it.id == id }
+            val nextList = current.transactions.filterNot { it.id in ids }
             if (nextList.size == current.transactions.size) return
             val next = ImportedSession(
                 transactions = nextList,
                 sourceName = if (nextList.isEmpty()) null else current.sourceName,
             )
+            mutableSession.value = next
+            next
+        }
+        schedulePersist(updated)
+    }
+
+    override fun recategorizeTransactions(ids: Set<String>, category: String?) {
+        if (ids.isEmpty()) return
+        val normalizedCategory = category?.trim()?.takeIf { it.isNotEmpty() }
+        val updated = synchronized(stateLock) {
+            val current = mutableSession.value
+            var changed = false
+            val nextList = current.transactions.map { tx ->
+                if (tx.id in ids && tx.categoryOverride != normalizedCategory) {
+                    changed = true
+                    tx.copy(categoryOverride = normalizedCategory)
+                } else {
+                    tx
+                }
+            }
+            if (!changed) return
+            val next = current.copy(transactions = nextList)
             mutableSession.value = next
             next
         }
@@ -269,6 +312,11 @@ class LocalImportedTransactionStore @Inject constructor(
                     put("description", tx.description)
                     put("amount", tx.amount.toPlainString())
                     put("type", tx.type.name)
+                    if (tx.notes.isNotBlank()) put("notes", tx.notes)
+                    if (tx.tags.isNotEmpty()) put("tags", JSONArray(tx.tags))
+                    tx.paymentMethod?.takeIf { it.isNotBlank() }?.let { put("paymentMethod", it) }
+                    tx.categoryOverride?.takeIf { it.isNotBlank() }?.let { put("categoryOverride", it) }
+                    tx.walletId?.takeIf { it.isNotBlank() }?.let { put("walletId", it) }
                 },
             )
         }
@@ -294,6 +342,20 @@ class LocalImportedTransactionStore @Inject constructor(
                 val type = runCatching {
                     ImportedTransactionType.valueOf(obj.optString("type"))
                 }.getOrNull() ?: continue
+                val notes = obj.optString("notes")
+                val tagsArray = obj.optJSONArray("tags")
+                val tags = if (tagsArray != null) {
+                    buildList {
+                        for (tagIndex in 0 until tagsArray.length()) {
+                            tagsArray.optString(tagIndex).takeIf { it.isNotBlank() }?.let(::add)
+                        }
+                    }
+                } else {
+                    emptyList()
+                }
+                val paymentMethod = obj.optString("paymentMethod").takeIf { it.isNotBlank() }
+                val categoryOverride = obj.optString("categoryOverride").takeIf { it.isNotBlank() }
+                val walletId = obj.optString("walletId").takeIf { it.isNotBlank() }
                 add(
                     ImportedTransaction(
                         id = id,
@@ -301,6 +363,11 @@ class LocalImportedTransactionStore @Inject constructor(
                         description = description,
                         amount = amount,
                         type = type,
+                        notes = notes,
+                        tags = tags,
+                        paymentMethod = paymentMethod,
+                        categoryOverride = categoryOverride,
+                        walletId = walletId,
                     ),
                 )
             }

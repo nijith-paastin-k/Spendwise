@@ -39,6 +39,8 @@ import androidx.glance.text.TextStyle
 import com.example.spendwise.MainActivity
 import com.example.spendwise.R
 import com.example.spendwise.core.logging.AppLog
+import com.example.spendwise.core.navigation.SpendwiseLaunchExtras
+import com.example.spendwise.domain.auth.AuthRepository
 import com.example.spendwise.domain.emi.EmiRepository
 import com.example.spendwise.domain.preferences.CurrencyFormatter
 import com.example.spendwise.domain.preferences.CurrencyPreferenceRepository
@@ -54,6 +56,7 @@ import kotlinx.coroutines.flow.first
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface SpendwiseWidgetEntryPoint {
+    fun authRepository(): AuthRepository
     fun importedTransactionStore(): ImportedTransactionStore
     fun emiRepository(): EmiRepository
     fun currencyPreferenceRepository(): CurrencyPreferenceRepository
@@ -100,7 +103,8 @@ class SpendwiseSummaryWidget : GlanceAppWidget() {
                 SpendwiseWidgetEntryPoint::class.java,
             )
             val currencyPrefs = entryPoint.currencyPreferenceRepository().currencyPreferences.first()
-            val transactions = entryPoint.importedTransactionStore().session.value.transactions
+            val activeAccountId = entryPoint.authRepository().currentAccount.first()?.id
+            val transactions = entryPoint.importedTransactionStore().readTransactionsForAccount(activeAccountId)
             val emiPlans = entryPoint.emiRepository().plans.first()
             val summary = ImportedTransactionAnalytics.summarize(transactions, currencyPrefs)
             val latestMonth = summary.latestMonth
@@ -147,6 +151,10 @@ private fun SpendwiseWidgetContent(snapshot: SpendwiseWidgetSnapshot) {
     val openAppIntent = Intent(context, MainActivity::class.java).apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
     }
+    val addEntryIntent = Intent(context, MainActivity::class.java).apply {
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        putExtra(SpendwiseLaunchExtras.EXTRA_OPEN_ADD_ENTRY, true)
+    }
     val isWide = size.width >= 200.dp
     val isLarge = size.height >= 170.dp
 
@@ -173,9 +181,20 @@ private fun SpendwiseWidgetContent(snapshot: SpendwiseWidgetSnapshot) {
             )
             Spacer(modifier = GlanceModifier.defaultWeight())
             Text(
-                text = context.getString(R.string.widget_refresh_action),
+                text = context.getString(R.string.widget_add_entry_action),
                 modifier = GlanceModifier
                     .padding(horizontal = 6.dp, vertical = 2.dp)
+                    .clickable(actionStartActivity(addEntryIntent)),
+                style = TextStyle(
+                    color = GlanceTheme.colors.primary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
+            )
+            Text(
+                text = context.getString(R.string.widget_refresh_action),
+                modifier = GlanceModifier
+                    .padding(horizontal = 4.dp, vertical = 2.dp)
                     .clickable(actionRunCallback<RefreshSummaryWidgetAction>()),
                 style = TextStyle(
                     color = GlanceTheme.colors.primary,

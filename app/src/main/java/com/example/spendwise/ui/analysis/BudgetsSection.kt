@@ -1,5 +1,6 @@
 package com.example.spendwise.ui.analysis
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,6 +59,7 @@ fun BudgetsSectionCard(
     currencyPreferences: CurrencyPreferences,
     onBudgetPreferencesChange: (BudgetPreferences) -> Unit,
     modifier: Modifier = Modifier,
+    onCategoryClick: ((String) -> Unit)? = null,
 ) {
     var showEditDialog by remember { mutableStateOf(false) }
 
@@ -129,9 +131,15 @@ fun BudgetsSectionCard(
                         )
                     }
                     statuses.forEachIndexed { index, status ->
+                        val isCategoryRow = status.label != overallLabel
                         BudgetProgressRow(
                             status = status,
                             currencyPreferences = currencyPreferences,
+                            onClick = if (isCategoryRow && onCategoryClick != null) {
+                                { onCategoryClick(status.label) }
+                            } else {
+                                null
+                            },
                         )
                         if (index != statuses.lastIndex) {
                             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
@@ -165,6 +173,7 @@ fun BudgetsSectionCard(
 private fun BudgetProgressRow(
     status: BudgetStatus,
     currencyPreferences: CurrencyPreferences,
+    onClick: (() -> Unit)? = null,
 ) {
     val barColor = when (status.alertLevel) {
         BudgetAlertLevel.EXCEEDED_100 -> MaterialTheme.colorScheme.error
@@ -174,7 +183,14 @@ private fun BudgetProgressRow(
     val spentText = CurrencyFormatter.format(status.spent, currencyPreferences, allowCompact = true)
     val limitText = CurrencyFormatter.format(status.limit, currencyPreferences, allowCompact = true)
 
-    Column(verticalArrangement = Arrangement.spacedBy(SpendwiseSpacing.xs)) {
+    Column(
+        modifier = if (onClick != null) {
+            Modifier.fillMaxWidth().clickable(onClick = onClick)
+        } else {
+            Modifier.fillMaxWidth()
+        },
+        verticalArrangement = Arrangement.spacedBy(SpendwiseSpacing.xs),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -238,6 +254,9 @@ private fun EditBudgetsDialog(
     var overallInput by remember(current) {
         mutableStateOf(current.monthlyOverallBudget?.stripTrailingZeros()?.toPlainString().orEmpty())
     }
+    var cycleDayInput by remember(current) {
+        mutableStateOf(current.normalizedCycleStartDay.toString())
+    }
     val categoryInputs = remember(current, categories) {
         mutableStateMapOf<String, String>().apply {
             categories.forEach { category ->
@@ -267,6 +286,16 @@ private fun EditBudgetsDialog(
                     label = { Text(stringResource(R.string.analysis_budgets_overall_input)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = cycleDayInput,
+                    onValueChange = { input ->
+                        cycleDayInput = input.filter { it.isDigit() }.take(2)
+                    },
+                    label = { Text(stringResource(R.string.analysis_budgets_cycle_day_label)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
@@ -301,10 +330,14 @@ private fun EditBudgetsDialog(
                             }
                         }
                     }
+                    val parsedCycleDay = cycleDayInput.toIntOrNull()
+                        ?.coerceIn(BudgetPreferences.MIN_CYCLE_DAY, BudgetPreferences.MAX_CYCLE_DAY)
+                        ?: current.normalizedCycleStartDay
                     onSave(
                         BudgetPreferences(
                             monthlyOverallBudget = overall,
                             categoryBudgets = categoryMap,
+                            cycleStartDay = parsedCycleDay,
                         ),
                     )
                 },

@@ -22,6 +22,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,6 +45,7 @@ import com.example.spendwise.domain.preferences.BudgetPreferences
 import com.example.spendwise.domain.preferences.CategoryPreferences
 import com.example.spendwise.domain.preferences.CurrencyFormatter
 import com.example.spendwise.domain.preferences.CurrencyPreferences
+import com.example.spendwise.domain.savings.SavingsGoal
 import com.example.spendwise.domain.workbook.AnalysisDateRange
 import com.example.spendwise.domain.workbook.AnalysisFilter
 import com.example.spendwise.domain.workbook.CategoryBreakdownItem
@@ -56,6 +58,8 @@ import com.example.spendwise.domain.workbook.ImportedTransactionAnalytics
 import com.example.spendwise.domain.workbook.MonthComparison
 import com.example.spendwise.domain.workbook.PeriodSummary
 import com.example.spendwise.domain.workbook.RecurringBillsDetector
+import com.example.spendwise.domain.workbook.TrackedBillState
+import com.example.spendwise.domain.workbook.TrackedBillStatus
 import com.example.spendwise.ui.designsystem.CategorySummaryRow
 import com.example.spendwise.ui.designsystem.EmptyState
 import com.example.spendwise.ui.designsystem.SectionHeader
@@ -80,10 +84,24 @@ fun AnalysisScreen(
     budgetPreferences: BudgetPreferences = BudgetPreferences.DEFAULT,
     categoryPreferences: CategoryPreferences = CategoryPreferences.DEFAULT,
     onBudgetPreferencesChange: (BudgetPreferences) -> Unit = {},
+    savingsGoals: List<SavingsGoal> = emptyList(),
+    onSaveGoal: (SavingsGoal) -> Unit = {},
+    onContributeGoal: ((String, BigDecimal) -> Unit)? = null,
+    onDeleteGoal: (String) -> Unit = {},
+    trackedBillStates: Map<String, TrackedBillState> = emptyMap(),
+    onSetBillStatus: ((String, TrackedBillStatus) -> Unit)? = null,
+    onDrillDownCategory: ((String) -> Unit)? = null,
 ) {
     var selectedRange by rememberSaveable { mutableStateOf(AnalysisDateRange.ALL) }
-    val filteredTransactions = remember(transactions, selectedRange) {
-        AnalysisFilter.filterByDateRange(transactions, selectedRange)
+    var customStartDate by rememberSaveable { mutableStateOf("") }
+    var customEndDate by rememberSaveable { mutableStateOf("") }
+    val filteredTransactions = remember(transactions, selectedRange, customStartDate, customEndDate) {
+        AnalysisFilter.filterByDateRange(
+            transactions = transactions,
+            range = selectedRange,
+            customStartDate = customStartDate,
+            customEndDate = customEndDate,
+        )
     }
     val activeSummary = remember(filteredTransactions, transactions, summary, currencyPreferences) {
         if (transactions.isNotEmpty() && selectedRange != AnalysisDateRange.ALL) {
@@ -145,6 +163,29 @@ fun AnalysisScreen(
                             }
                         }
                     }
+                    if (selectedRange == AnalysisDateRange.CUSTOM) {
+                        item(key = "analysis-custom-range-inputs") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(SpendwiseSpacing.sm),
+                            ) {
+                                OutlinedTextField(
+                                    value = customStartDate,
+                                    onValueChange = { customStartDate = it.take(10) },
+                                    label = { Text(stringResource(R.string.analysis_custom_start_label)) },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                OutlinedTextField(
+                                    value = customEndDate,
+                                    onValueChange = { customEndDate = it.take(10) },
+                                    label = { Text(stringResource(R.string.analysis_custom_end_label)) },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    }
                 }
 
                 item(key = "analysis-budgets") {
@@ -154,6 +195,17 @@ fun AnalysisScreen(
                         categoryPreferences = categoryPreferences,
                         currencyPreferences = currencyPreferences,
                         onBudgetPreferencesChange = onBudgetPreferencesChange,
+                        onCategoryClick = onDrillDownCategory,
+                    )
+                }
+
+                item(key = "analysis-savings-goals") {
+                    SavingsGoalsCard(
+                        goals = savingsGoals,
+                        currencyPreferences = currencyPreferences,
+                        onSaveGoal = onSaveGoal,
+                        onContribute = onContributeGoal,
+                        onDeleteGoal = onDeleteGoal,
                     )
                 }
 
@@ -181,7 +233,10 @@ fun AnalysisScreen(
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(SpendwiseSpacing.sm)) {
                                 SectionHeader(stringResource(R.string.analysis_overall_categories))
-                                CategoryBreakdownCard(categories = activeSummary.overallCategoryBreakdown)
+                                CategoryBreakdownCard(
+                                    categories = activeSummary.overallCategoryBreakdown,
+                                    onCategoryClick = onDrillDownCategory,
+                                )
                             }
                         }
                     }
@@ -199,6 +254,8 @@ fun AnalysisScreen(
                         RecurringBillsCard(
                             bills = recurringBills,
                             currencyPreferences = currencyPreferences,
+                            trackedStates = trackedBillStates,
+                            onSetBillStatus = onSetBillStatus,
                         )
                     }
                 }
@@ -384,7 +441,10 @@ private fun OverallSummarySection(summary: ImportedSummary) {
 }
 
 @Composable
-private fun CategoryBreakdownCard(categories: List<CategoryBreakdownItem>) {
+private fun CategoryBreakdownCard(
+    categories: List<CategoryBreakdownItem>,
+    onCategoryClick: ((String) -> Unit)? = null,
+) {
     SpendwiseCard {
         Column(
             modifier = Modifier
@@ -393,7 +453,14 @@ private fun CategoryBreakdownCard(categories: List<CategoryBreakdownItem>) {
             verticalArrangement = Arrangement.spacedBy(SpendwiseSpacing.md)
         ) {
             categories.forEachIndexed { index, item ->
-                Column(verticalArrangement = Arrangement.spacedBy(SpendwiseSpacing.xxs)) {
+                Column(
+                    modifier = if (onCategoryClick != null) {
+                        Modifier.fillMaxWidth().clickable { onCategoryClick(item.category) }
+                    } else {
+                        Modifier.fillMaxWidth()
+                    },
+                    verticalArrangement = Arrangement.spacedBy(SpendwiseSpacing.xxs),
+                ) {
                     CategorySummaryRow(
                         category = item.category,
                         amount = item.amountFormatted,

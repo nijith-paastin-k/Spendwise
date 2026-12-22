@@ -78,6 +78,7 @@ class BudgetPreferenceDataStore @Inject constructor(
                 preferences.monthlyOverallBudget?.let {
                     put("monthlyOverall", it.toPlainString())
                 }
+                put("cycleStartDay", preferences.normalizedCycleStartDay)
                 val categoriesObject = JSONObject()
                 preferences.categoryBudgets.forEach { [category, limit] ->
                     categoriesObject.put(category, limit.toPlainString())
@@ -92,6 +93,8 @@ class BudgetPreferenceDataStore @Inject constructor(
                 val overall = root.optString("monthlyOverall")
                     .toBigDecimalOrNull()
                     ?.takeIf { it > BigDecimal.ZERO }
+                val cycleStartDay = root.optInt("cycleStartDay", BudgetPreferences.MIN_CYCLE_DAY)
+                    .coerceIn(BudgetPreferences.MIN_CYCLE_DAY, BudgetPreferences.MAX_CYCLE_DAY)
                 val categoriesObj = root.optJSONObject("categoryBudgets")
                 val categories = buildMap {
                     if (categoriesObj != null) {
@@ -109,6 +112,7 @@ class BudgetPreferenceDataStore @Inject constructor(
                 BudgetPreferences(
                     monthlyOverallBudget = overall,
                     categoryBudgets = categories,
+                    cycleStartDay = cycleStartDay,
                 )
             } catch (exception: JSONException) {
                 AppLog.e(TAG, "decodePreferences :: Corrupt budget preferences payload", exception)

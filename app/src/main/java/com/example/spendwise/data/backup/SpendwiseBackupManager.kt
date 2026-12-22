@@ -167,6 +167,11 @@ class SpendwiseBackupManager @Inject constructor() {
                     put("description", tx.description)
                     put("amount", tx.amount.toPlainString())
                     put("type", tx.type.name)
+                    if (tx.notes.isNotBlank()) put("notes", tx.notes)
+                    if (tx.tags.isNotEmpty()) put("tags", JSONArray(tx.tags))
+                    tx.paymentMethod?.takeIf { it.isNotBlank() }?.let { put("paymentMethod", it) }
+                    tx.categoryOverride?.takeIf { it.isNotBlank() }?.let { put("categoryOverride", it) }
+                    tx.walletId?.takeIf { it.isNotBlank() }?.let { put("walletId", it) }
                 },
             )
         }
@@ -243,7 +248,34 @@ class SpendwiseBackupManager @Inject constructor() {
                 val type = runCatching {
                     ImportedTransactionType.valueOf(obj.optString("type"))
                 }.getOrNull() ?: continue
-                add(ImportedTransaction(id, date, description, amount, type))
+                val notes = obj.optString("notes")
+                val tagsArray = obj.optJSONArray("tags")
+                val tags = if (tagsArray != null) {
+                    buildList {
+                        for (tagIndex in 0 until tagsArray.length()) {
+                            tagsArray.optString(tagIndex).takeIf { it.isNotBlank() }?.let(::add)
+                        }
+                    }
+                } else {
+                    emptyList()
+                }
+                val paymentMethod = obj.optString("paymentMethod").takeIf { it.isNotBlank() }
+                val categoryOverride = obj.optString("categoryOverride").takeIf { it.isNotBlank() }
+                val walletId = obj.optString("walletId").takeIf { it.isNotBlank() }
+                add(
+                    ImportedTransaction(
+                        id = id,
+                        date = date,
+                        description = description,
+                        amount = amount,
+                        type = type,
+                        notes = notes,
+                        tags = tags,
+                        paymentMethod = paymentMethod,
+                        categoryOverride = categoryOverride,
+                        walletId = walletId,
+                    ),
+                )
             }
         }
         val emiArray = root.optJSONArray("emiPlans") ?: JSONArray()
