@@ -11,7 +11,6 @@ import com.example.spendwise.domain.preferences.CategoryPreferenceRepository
 import com.example.spendwise.domain.preferences.CategoryPreferences
 import com.example.spendwise.domain.preferences.CategoryRuleOverride
 import com.example.spendwise.domain.workbook.ImportedTransactionType
-import com.example.spendwise.ui.theme.AppToast
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -121,7 +120,6 @@ class CategoryPreferenceDataStore @Inject constructor(
                 )
             } catch (exception: JSONException) {
                 AppLog.e(TAG, "decodePreferences :: Corrupt category preferences payload", exception)
-                AppToast.showError(message = exception.message)
                 CategoryPreferences.DEFAULT
             }
         }

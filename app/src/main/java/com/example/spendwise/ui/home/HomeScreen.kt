@@ -1,5 +1,12 @@
 package com.example.spendwise.ui.home
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,6 +44,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.pluralStringResource
@@ -79,6 +88,7 @@ import com.example.spendwise.ui.theme.SpendwiseGlassDefaults
 import com.example.spendwise.ui.theme.SpendwiseShapes
 import com.example.spendwise.ui.theme.SpendwiseSpacing
 import com.example.spendwise.ui.theme.ThemeMode
+import com.example.spendwise.ui.theme.tabular
 
 @Composable
 fun HomeScreen(
@@ -257,7 +267,8 @@ fun HomeScreen(
         if (!summary.hasData) {
             item {
                 HomeEmptyOnboardingCard(
-                    onImportClick = { onNavigate(SpendwiseDestination.ENTRIES) }
+                    onImportClick = { onNavigate(SpendwiseDestination.ENTRIES) },
+                    onAddEntryClick = { onQuickAction(R.string.add_debit) }
                 )
             }
         } else {
@@ -339,7 +350,7 @@ fun HomeScreen(
                         ) {
                             Text(
                                 summary.emiTotalFormatted,
-                                style = MaterialTheme.typography.titleLarge
+                                style = MaterialTheme.typography.titleLarge.tabular()
                             )
                             Text(
                                 pluralStringResource(
@@ -469,6 +480,7 @@ private fun BalanceCard(
     onFooterClick: () -> Unit
 ) {
     val isDark = isSpendwiseDarkSurface()
+    val haptic = LocalHapticFeedback.current
     val visibilityDescription = stringResource(
         if (visible) R.string.hide_balance else R.string.show_balance
     )
@@ -496,12 +508,23 @@ private fun BalanceCard(
     )
     val creditAccent = colorResource(R.color.income_dark)
     val debitAccent = colorResource(R.color.expense_dark)
+    val heroHighlightColor = if (isDark) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+    } else {
+        Color.White.copy(alpha = 0.16f)
+    }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(SpendwiseShapes.hero)
             .background(Brush.linearGradient(gradientColors))
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(heroHighlightColor, Color.Transparent),
+                    radius = 560f
+                )
+            )
             .background(spendwiseGlassSheen(isDark = isDark))
             .border(SpendwiseDimensions.hairline, heroBorder, SpendwiseShapes.hero)
     ) {
@@ -519,7 +542,10 @@ private fun BalanceCard(
                     color = heroMuted
                 )
                 Surface(
-                    onClick = onToggleVisibility,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onToggleVisibility()
+                    },
                     modifier = Modifier
                         .size(SpendwiseDimensions.navIconSelected)
                         .testTag("balance-visibility")
@@ -539,12 +565,56 @@ private fun BalanceCard(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(SpendwiseSpacing.xxs)) {
-                Text(
-                    balance,
-                    style = MaterialTheme.typography.displaySmall,
-                    color = if (isDark) MaterialTheme.colorScheme.onBackground else Color.White,
-                    fontWeight = SpendwiseFontWeights.bold
-                )
+                AnimatedContent(
+                    targetState = visible to balance,
+                    transitionSpec = {
+                        (slideInVertically(animationSpec = tween(220)) { height -> height / 3 } +
+                            fadeIn(animationSpec = tween(200)))
+                            .togetherWith(
+                                slideOutVertically(animationSpec = tween(180)) { height -> -height / 3 } +
+                                    fadeOut(animationSpec = tween(160))
+                            )
+                    },
+                    label = "hero-balance-rollup"
+                ) { [isVisible, displayText] ->
+                    if (isVisible) {
+                        Text(
+                            displayText,
+                            style = MaterialTheme.typography.displaySmall.tabular(),
+                            color = if (isDark) MaterialTheme.colorScheme.onBackground else Color.White,
+                            fontWeight = SpendwiseFontWeights.bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .padding(vertical = 6.dp)
+                                .clip(CircleShape)
+                                .background(heroContent.copy(alpha = if (isDark) 0.08f else 0.14f))
+                                .border(
+                                    SpendwiseDimensions.hairline,
+                                    heroContent.copy(alpha = 0.14f),
+                                    CircleShape
+                                )
+                                .padding(horizontal = 16.dp, vertical = 10.dp)
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                repeat(5) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(heroContent.copy(alpha = 0.72f))
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
                 if (hasData) {
                     Text(
                         stringResource(R.string.workbook_balance_disclaimer, dateRangeLabel),
@@ -664,7 +734,7 @@ private fun HeroMetricTile(
         }
         Text(
             amount,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMedium.tabular(),
             color = contentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -674,7 +744,8 @@ private fun HeroMetricTile(
 
 @Composable
 private fun HomeEmptyOnboardingCard(
-    onImportClick: () -> Unit
+    onImportClick: () -> Unit,
+    onAddEntryClick: () -> Unit,
 ) {
     val isDark = isSpendwiseDarkSurface()
     val formats: List<Pair<Int, ImageVector>> = listOf(
@@ -752,12 +823,24 @@ private fun HomeEmptyOnboardingCard(
                 }
             }
             Spacer(modifier = Modifier.height(SpendwiseSpacing.xxs))
-            PrimaryActionButton(
-                text = stringResource(R.string.home_empty_cta),
-                icon = Icons.Filled.Add,
-                onClick = onImportClick,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(SpendwiseSpacing.sm)
+            ) {
+                PrimaryActionButton(
+                    text = stringResource(R.string.home_empty_cta),
+                    icon = Icons.Filled.Add,
+                    onClick = onImportClick,
+                    modifier = Modifier.weight(1f)
+                )
+                SecondaryActionButton(
+                    text = stringResource(R.string.home_empty_add_entry),
+                    icon = Icons.Filled.ShoppingCart,
+                    onClick = onAddEntryClick,
+                    modifier = Modifier.weight(1f),
+                    enabled = true
+                )
+            }
         }
     }
 }
@@ -767,7 +850,12 @@ private fun MetricLine(title: String, amount: String, isIncome: Boolean) {
     val accent = if (isIncome) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(title, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.secondary)
-        Text(amount, color = accent, fontWeight = FontWeight.SemiBold)
+        Text(
+            amount,
+            style = MaterialTheme.typography.bodyMedium.tabular(),
+            color = accent,
+            fontWeight = FontWeight.SemiBold
+        )
     }
 }
 
@@ -782,7 +870,7 @@ private fun CategoryTile(category: String, amount: String, modifier: Modifier = 
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(amount, style = MaterialTheme.typography.titleMedium)
+            Text(amount, style = MaterialTheme.typography.titleMedium.tabular())
             Text(stringResource(R.string.workbook_total), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
         }
     }

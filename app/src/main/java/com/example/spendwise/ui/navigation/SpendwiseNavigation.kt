@@ -11,7 +11,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -26,7 +28,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -85,8 +89,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.core.net.toUri
 import androidx.compose.ui.platform.testTag
@@ -180,6 +186,7 @@ fun SpendwiseApp(
     openNotificationsTrigger: Int = 0,
     openAddEntryTrigger: Int = 0,
     openAnalysisTrigger: Int = 0,
+    openEmisTrigger: Int = 0,
     sharedImportUri: String? = null,
     onSharedImportConsumed: () -> Unit = {},
 ) {
@@ -240,6 +247,7 @@ fun SpendwiseApp(
                         openNotificationsTrigger = openNotificationsTrigger,
                         openAddEntryTrigger = openAddEntryTrigger,
                         openAnalysisTrigger = openAnalysisTrigger,
+                        openEmisTrigger = openEmisTrigger,
                         sharedImportUri = sharedImportUri,
                         onSharedImportConsumed = onSharedImportConsumed,
                     ) { toastBottomOffset = it }
@@ -363,6 +371,7 @@ private fun SpendwiseScaffold(
     openNotificationsTrigger: Int,
     openAddEntryTrigger: Int,
     openAnalysisTrigger: Int,
+    openEmisTrigger: Int,
     sharedImportUri: String?,
     onSharedImportConsumed: () -> Unit,
     onToastBottomOffsetChanged: (Dp) -> Unit
@@ -378,6 +387,7 @@ private fun SpendwiseScaffold(
     var handledNotificationTrigger by remember { mutableIntStateOf(0) }
     var handledAddEntryTrigger by remember { mutableIntStateOf(0) }
     var handledAnalysisTrigger by remember { mutableIntStateOf(0) }
+    var handledEmisTrigger by remember { mutableIntStateOf(0) }
     var pendingAddEntry by remember { mutableStateOf(false) }
     var pendingSharedUri by remember { mutableStateOf<String?>(null) }
     var pendingCategoryFilter by remember { mutableStateOf<String?>(null) }
@@ -403,6 +413,13 @@ private fun SpendwiseScaffold(
         if (openAnalysisTrigger > handledAnalysisTrigger) {
             handledAnalysisTrigger = openAnalysisTrigger
             navController.navigateTo(SpendwiseDestination.ANALYSIS)
+        }
+    }
+
+    LaunchedEffect(openEmisTrigger) {
+        if (openEmisTrigger > handledEmisTrigger) {
+            handledEmisTrigger = openEmisTrigger
+            navController.navigateTo(SpendwiseDestination.EMIS)
         }
     }
 
@@ -1359,6 +1376,7 @@ private fun SpendwiseBottomNavigation(
     onHeightChanged: (Dp) -> Unit = {}
 ) {
     val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
     val isDark = isSpendwiseDarkSurface()
     val dockFill = spendwiseGlassSurfaceBrush(
         isDark = isDark,
@@ -1366,6 +1384,7 @@ private fun SpendwiseBottomNavigation(
         bottomAlpha = if (isDark) SpendwiseGlassDefaults.dockDarkBottomAlpha else SpendwiseGlassDefaults.dockLightBottomAlpha
     )
     val dockBorder = spendwiseGlassBorder(isDark = isDark)
+    val selectedIndex = SpendwiseDestination.entries.indexOf(selected).coerceAtLeast(0)
 
     Box(
         modifier = Modifier
@@ -1387,83 +1406,91 @@ private fun SpendwiseBottomNavigation(
                 .background(spendwiseGlassSheen(isDark = isDark))
                 .border(SpendwiseDimensions.hairline, dockBorder, SpendwiseShapes.navigation)
         ) {
-            Row(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = SpendwiseSpacing.xs, vertical = SpendwiseSpacing.xxs),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = SpendwiseSpacing.xs, vertical = SpendwiseSpacing.xs)
             ) {
-                SpendwiseDestination.entries.forEach { destination ->
-                    val isSelected = selected == destination
-                    val indicatorColor by animateColorAsState(
-                        if (isSelected) {
-                            MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.22f else 0.14f)
-                        } else {
-                            Color.Transparent
-                        },
-                        label = "liquid-navigation-indicator"
-                    )
-                    val indicatorBorder = if (isSelected) {
-                        spendwiseGlassBorder(
-                            isDark = isDark,
-                            accentColor = MaterialTheme.colorScheme.primary
-                        )
-                    } else {
-                        null
-                    }
-                    val iconSize: Dp by animateDpAsState(
-                        if (isSelected) SpendwiseDimensions.navIconSelected else SpendwiseDimensions.navIconUnselected,
-                        label = "liquid-navigation-icon"
-                    )
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(SpendwiseShapes.navigation)
-                            .clickable(
-                                role = Role.Tab,
-                                onClick = { onSelect(destination) }
+                val tabWidth = maxWidth / SpendwiseDestination.entries.size
+                val pillOffset by animateDpAsState(
+                    targetValue = tabWidth * selectedIndex,
+                    animationSpec = spring(
+                        dampingRatio = 0.80f,
+                        stiffness = Spring.StiffnessMediumLow
+                    ),
+                    label = "liquid-navigation-pill-offset"
+                )
+                Box(
+                    modifier = Modifier
+                        .offset(x = pillOffset)
+                        .width(tabWidth)
+                        .height(54.dp)
+                        .padding(horizontal = 3.dp)
+                        .clip(SpendwiseShapes.navigation)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.24f else 0.16f),
+                                    MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.12f else 0.08f)
+                                )
                             )
-                            .semantics { this.selected = isSelected }
-                            .testTag("nav-${destination.name.lowercase()}")
-                            .padding(vertical = SpendwiseSpacing.xxs)
-                            .animateContentSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Box(
+                        )
+                        .border(
+                            SpendwiseDimensions.hairline,
+                            spendwiseGlassBorder(
+                                isDark = isDark,
+                                accentColor = MaterialTheme.colorScheme.primary
+                            ),
+                            SpendwiseShapes.navigation
+                        )
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SpendwiseDestination.entries.forEach { destination ->
+                        val isSelected = selected == destination
+                        val contentTint by animateColorAsState(
+                            if (isSelected) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.secondary,
+                            animationSpec = tween(durationMillis = 180),
+                            label = "liquid-navigation-tint"
+                        )
+                        Column(
                             modifier = Modifier
-                                .size(iconSize)
-                                .clip(CircleShape)
-                                .background(indicatorColor)
-                                .then(
-                                    if (indicatorBorder != null) {
-                                        Modifier.border(
-                                            SpendwiseDimensions.hairline,
-                                            indicatorBorder,
-                                            CircleShape
-                                        )
-                                    } else {
-                                        Modifier
+                                .weight(1f)
+                                .height(54.dp)
+                                .clip(SpendwiseShapes.navigation)
+                                .clickable(
+                                    role = Role.Tab,
+                                    onClick = {
+                                        if (!isSelected) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        }
+                                        onSelect(destination)
                                     }
-                                ),
-                            contentAlignment = Alignment.Center
+                                )
+                                .semantics { this.selected = isSelected }
+                                .testTag("nav-${destination.name.lowercase()}")
+                                .animateContentSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
                         ) {
                             Icon(
                                 destination.icon,
                                 contentDescription = stringResource(destination.titleRes),
                                 modifier = Modifier.size(SpendwiseDimensions.iconMd),
-                                tint = if (isSelected) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.secondary
+                                tint = contentTint
+                            )
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                stringResource(destination.titleRes),
+                                maxLines = 1,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = contentTint
                             )
                         }
-                        Text(
-                            stringResource(destination.titleRes),
-                            maxLines = 1,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (isSelected) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.secondary
-                        )
                     }
                 }
             }

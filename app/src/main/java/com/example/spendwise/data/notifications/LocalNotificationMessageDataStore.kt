@@ -6,7 +6,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.spendwise.core.logging.AppLog
-import com.example.spendwise.ui.theme.AppToast
 import com.example.spendwise.domain.auth.AccountScopeKey
 import com.example.spendwise.domain.auth.AuthRepository
 import com.example.spendwise.domain.notifications.NotificationMessage
@@ -193,7 +192,6 @@ class LocalNotificationMessageDataStore @Inject constructor(
             }
         } catch (exception: JSONException) {
             AppLog.e(TAG, "decodeMessages :: Corrupt notification payload", exception)
-            AppToast.showError(message = exception.message)
             emptyList()
         }
     }

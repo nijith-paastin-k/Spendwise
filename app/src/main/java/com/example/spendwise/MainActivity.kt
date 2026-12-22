@@ -21,6 +21,7 @@ class MainActivity : FragmentActivity() {
     private var openNotificationsTrigger by mutableIntStateOf(0)
     private var openAddEntryTrigger by mutableIntStateOf(0)
     private var openAnalysisTrigger by mutableIntStateOf(0)
+    private var openEmisTrigger by mutableIntStateOf(0)
     private var sharedImportUri by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,6 +33,7 @@ class MainActivity : FragmentActivity() {
                 openNotificationsTrigger = openNotificationsTrigger,
                 openAddEntryTrigger = openAddEntryTrigger,
                 openAnalysisTrigger = openAnalysisTrigger,
+                openEmisTrigger = openEmisTrigger,
                 sharedImportUri = sharedImportUri,
                 onSharedImportConsumed = { sharedImportUri = null },
             )
@@ -54,6 +56,9 @@ class MainActivity : FragmentActivity() {
         }
         if (intent.getBooleanExtra(SpendwiseLaunchExtras.EXTRA_OPEN_ANALYSIS, false)) {
             openAnalysisTrigger++
+        }
+        if (intent.getBooleanExtra(SpendwiseLaunchExtras.EXTRA_OPEN_EMIS, false)) {
+            openEmisTrigger++
         }
         if (intent.action == Intent.ACTION_SEND) {
             val streamUri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)

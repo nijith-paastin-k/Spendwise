@@ -69,6 +69,7 @@ import com.example.spendwise.ui.theme.SpendwiseSpacing
 import com.example.spendwise.ui.theme.SpendwiseTheme
 import com.example.spendwise.ui.theme.ThemeMode
 import com.example.spendwise.ui.theme.labelRes
+import com.example.spendwise.ui.theme.tabular
 
 @Composable
 fun isSpendwiseDarkSurface(): Boolean =
@@ -497,7 +498,12 @@ fun FinancialSummaryCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Text(amount, style = MaterialTheme.typography.titleLarge, color = color, maxLines = 1)
+            Text(
+                amount,
+                style = MaterialTheme.typography.titleLarge.tabular(),
+                color = color,
+                maxLines = 1
+            )
             Text(
                 supportingText,
                 style = MaterialTheme.typography.bodySmall,
@@ -615,7 +621,7 @@ fun TransactionRow(
                     if (isCredit) R.string.positive_amount_prefix else R.string.negative_amount_prefix,
                     transaction.amount
                 ),
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLarge.tabular(),
                 color = tint,
                 maxLines = 1
             )

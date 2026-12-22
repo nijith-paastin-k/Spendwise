@@ -3,19 +3,28 @@ package com.example.spendwise.data.backup
 import com.example.spendwise.core.logging.AppLog
 import com.example.spendwise.data.preferences.BudgetPreferenceDataStore
 import com.example.spendwise.data.preferences.CategoryPreferenceDataStore
+import com.example.spendwise.data.savings.SavingsGoalDataStore
+import com.example.spendwise.data.wallet.WalletDataStore
+import com.example.spendwise.data.workbook.TrackedBillsDataStore
 import com.example.spendwise.domain.emi.EmiPlan
+import com.example.spendwise.domain.preferences.AppearanceMode
 import com.example.spendwise.domain.preferences.BudgetPreferences
 import com.example.spendwise.domain.preferences.CategoryPreferences
+import com.example.spendwise.domain.preferences.CurrencyPreferences
 import com.example.spendwise.domain.preferences.NotificationCategory
 import com.example.spendwise.domain.preferences.NotificationPreferences
+import com.example.spendwise.domain.preferences.NumberGroupingStyle
 import com.example.spendwise.domain.preferences.PaymentMethodPreferences
 import com.example.spendwise.domain.preferences.PaymentMethodType
+import com.example.spendwise.domain.preferences.SupportedCurrency
+import com.example.spendwise.domain.savings.SavingsGoal
+import com.example.spendwise.domain.wallet.Wallet
 import com.example.spendwise.domain.workbook.ImportedTransaction
 import com.example.spendwise.domain.workbook.ImportedTransactionType
+import com.example.spendwise.domain.workbook.TrackedBillState
 import java.math.BigDecimal
 import java.security.SecureRandom
 import javax.crypto.AEADBadTagException
-import kotlin.io.encoding.Base64
 import javax.crypto.Cipher
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
@@ -23,6 +32,7 @@ import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.io.encoding.Base64
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -35,6 +45,11 @@ data class SpendwiseBackupPayload(
     val paymentMethodPreferences: PaymentMethodPreferences,
     val notificationPreferences: NotificationPreferences,
     val budgetPreferences: BudgetPreferences = BudgetPreferences.DEFAULT,
+    val wallets: List<Wallet> = emptyList(),
+    val savingsGoals: List<SavingsGoal> = emptyList(),
+    val trackedBillStates: Map<String, TrackedBillState> = emptyMap(),
+    val currencyPreferences: CurrencyPreferences? = null,
+    val themeMode: AppearanceMode? = null,
 )
 
 enum class BackupErrorReason {
@@ -145,11 +160,11 @@ class SpendwiseBackupManager @Inject constructor() {
             throw SpendwiseBackupException(BackupErrorReason.INVALID_FORMAT)
         }
         val version = json.optInt("version", -1)
-        if (version != BACKUP_VERSION) {
+        if (version !in MIN_SUPPORTED_BACKUP_VERSION..BACKUP_VERSION) {
             throw SpendwiseBackupException(BackupErrorReason.UNSUPPORTED_VERSION)
         }
         val envelope = EncryptedEnvelope(
-            iterations = json.optInt("iterations", PBKDF2_ITERATIONS),
+            iterations = json.optInt("iterations", LEGACY_PBKDF2_ITERATIONS),
             saltBase64 = json.optString("salt"),
             ivBase64 = json.optString("iv"),
             ciphertextBase64 = json.optString("ciphertext"),
@@ -226,6 +241,31 @@ class SpendwiseBackupManager @Inject constructor() {
             put("budgetPreferences", BudgetPreferenceDataStore.encodePreferences(payload.budgetPreferences))
             put("paymentMethods", paymentMethodsObject)
             put("notificationCategories", notificationsArray)
+            if (payload.wallets.isNotEmpty()) {
+                put("wallets", WalletDataStore.encodeWallets(payload.wallets))
+            }
+            if (payload.savingsGoals.isNotEmpty()) {
+                put("savingsGoals", SavingsGoalDataStore.encodeGoals(payload.savingsGoals))
+            }
+            if (payload.trackedBillStates.isNotEmpty()) {
+                put("trackedBillStates", TrackedBillsDataStore.encodeStates(payload.trackedBillStates))
+            }
+            payload.currencyPreferences?.let { currency ->
+                put(
+                    "currencyPreferences",
+                    JSONObject().apply {
+                        put("currencyCode", currency.currency.code)
+                        put("baseCurrencyCode", currency.baseCurrency.code)
+                        put("groupingStyle", currency.groupingStyle.name)
+                        put("showDecimals", currency.showDecimals)
+                        put("compactSummaries", currency.compactSummaries)
+                        put("convertAmounts", currency.convertAmounts)
+                    },
+                )
+            }
+            payload.themeMode?.let { mode ->
+                put("themeMode", mode.name)
+            }
         }.toString()
     }
 
@@ -342,6 +382,33 @@ class SpendwiseBackupManager @Inject constructor() {
             NotificationCategory.entries.toSet()
         }
         val notificationPrefs = NotificationPreferences(enabledCategories = enabledCategories)
+        val wallets = WalletDataStore.decodeWallets(
+            root.optString("wallets").takeIf { it.isNotBlank() },
+        )
+        val savingsGoals = SavingsGoalDataStore.decodeGoals(
+            root.optString("savingsGoals").takeIf { it.isNotBlank() },
+        )
+        val trackedBillStates = TrackedBillsDataStore.decodeStates(
+            root.optString("trackedBillStates").takeIf { it.isNotBlank() },
+        )
+        val currencyPreferences = root.optJSONObject("currencyPreferences")?.let { currencyObj ->
+            val currency = SupportedCurrency.fromCode(currencyObj.optString("currencyCode"))
+            val baseCurrency = SupportedCurrency.fromCode(currencyObj.optString("baseCurrencyCode"))
+            val grouping = NumberGroupingStyle.fromStored(currencyObj.optString("groupingStyle"))
+                ?: currency.defaultGrouping
+            CurrencyPreferences(
+                currency = currency,
+                groupingStyle = grouping,
+                showDecimals = currencyObj.optBoolean("showDecimals", true),
+                compactSummaries = currencyObj.optBoolean("compactSummaries", false),
+                baseCurrency = baseCurrency,
+                convertAmounts = currencyObj.optBoolean("convertAmounts", true),
+            )
+        }
+        val themeMode = root.optString("themeMode")
+            .takeIf { it.isNotBlank() }
+            ?.let { raw -> AppearanceMode.entries.firstOrNull { it.name == raw } }
+
         return SpendwiseBackupPayload(
             transactions = transactions,
             sourceName = sourceName,
@@ -350,6 +417,11 @@ class SpendwiseBackupManager @Inject constructor() {
             paymentMethodPreferences = paymentPrefs,
             notificationPreferences = notificationPrefs,
             budgetPreferences = budgetPrefs,
+            wallets = wallets,
+            savingsGoals = savingsGoals,
+            trackedBillStates = trackedBillStates,
+            currencyPreferences = currencyPreferences,
+            themeMode = themeMode,
         )
     }
 
@@ -372,10 +444,12 @@ class SpendwiseBackupManager @Inject constructor() {
 
     companion object {
         const val MIN_PASSWORD_LENGTH = 6
+        const val BACKUP_VERSION = 2
+        private const val MIN_SUPPORTED_BACKUP_VERSION = 1
         private const val FORMAT_IDENTIFIER = "spendwise-backup"
-        private const val BACKUP_VERSION = 1
         @Suppress("SpellCheckingInspection")
-        private const val PBKDF2_ITERATIONS = 120_000
+        private const val PBKDF2_ITERATIONS = 600_000
+        private const val LEGACY_PBKDF2_ITERATIONS = 120_000
         private const val MIN_ITERATIONS = 10_000
         private const val MAX_ITERATIONS = 1_000_000
         private const val SALT_LENGTH_BYTES = 16

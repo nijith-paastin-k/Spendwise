@@ -78,6 +78,12 @@
     <string name="notifications_reminders_checked">Checked upcoming EMI reminders.</string>
     <string name="notification_channel_emi_name">EMI reminders</string>
     <string name="notification_channel_emi_desc">Alerts for upcoming and overdue EMI payments</string>
+    <string name="notification_channel_budget_name">Budget alerts</string>
+    <string name="notification_channel_budget_desc">Warnings when spending nears or exceeds your monthly or category limits</string>
+    <string name="notification_channel_bills_name">Bills &amp; subscriptions</string>
+    <string name="notification_channel_bills_desc">Reminders for recurring bills and tracked subscriptions</string>
+    <string name="notification_channel_digest_name">Weekly digest</string>
+    <string name="notification_channel_digest_desc">Periodic spending summaries and trend insights</string>
     <string name="your_data">Your data</string>
     <string name="export_data">Export data</string>
     <string name="export_summary">Export CSV spreadsheets and PDF reports</string>
@@ -116,7 +122,7 @@
     <string name="export_count_entries">%1$d entries</string>
     <string name="export_count_emis">%1$d EMI plans</string>
     <string name="backup_sheet_title">Backup &amp; restore</string>
-    <string name="backup_sheet_subtitle">AES-256 encrypted archive protected by your password</string>
+    <string name="backup_sheet_subtitle">AES-256 encrypted archive covering entries, EMIs, wallets, goals, bills &amp; preferences</string>
     <string name="backup_create_section">Create encrypted backup</string>
     <string name="backup_restore_section">Restore from backup</string>
     <string name="backup_password_label">Password (min 6 characters)</string>
@@ -271,6 +277,7 @@
     <string name="home_empty_title">No transactions yet</string>
     <string name="home_empty_message">Add a file or sheet link</string>
     <string name="home_empty_cta">Import</string>
+    <string name="home_empty_add_entry">Add entry</string>
     <string name="home_format_xlsx">XLSX</string>
     <string name="home_format_csv">CSV</string>
     <string name="home_format_pdf">PDF</string>
@@ -419,6 +426,7 @@
     <string name="analysis_chart_selected_month">%1$s · In %2$s · Out %3$s · Net %4$s</string>
     <string name="analysis_chart_donut_title">Category mix</string>
     <string name="analysis_chart_donut_total">Total spent</string>
+    <string name="analysis_chart_other">Other</string>
     <string name="analysis_budgets_title">Monthly &amp; category budgets</string>
     <string name="analysis_budgets_edit_action">Edit budgets</string>
     <string name="analysis_budgets_empty">Set monthly or category spending limits to track progress.</string>
@@ -738,6 +746,8 @@
     <string name="widget_empty_hint">No data yet</string>
     <string name="widget_refresh_action">Refresh</string>
     <string name="widget_add_entry_action">+ Add</string>
+    <string name="widget_budget_remaining_label">Budget left</string>
+    <string name="widget_budget_over_label">Over budget</string>
     <string name="shortcut_add_entry_short">Add entry</string>
     <string name="shortcut_add_entry_long">Quick add a transaction</string>
     <string name="shortcut_analysis_short">Analysis</string>

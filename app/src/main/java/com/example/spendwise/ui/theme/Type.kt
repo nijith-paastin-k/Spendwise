@@ -40,9 +40,11 @@ object SpendwiseLineHeights {
 }
 
 object SpendwiseLetterSpacing {
-    val displaySmall = (-1.1).sp
-    val headlineSmall = (-0.4).sp
-    val titleLarge = (-0.2).sp
+    val displaySmall = (-1.25).sp
+    val headlineSmall = (-0.5).sp
+    val titleLarge = (-0.25).sp
+    val titleMedium = (-0.1).sp
+    val labelMicro = 0.25.sp
 }
 
 object SpendwiseFontWeights {
@@ -52,13 +54,18 @@ object SpendwiseFontWeights {
     val bold: FontWeight = FontWeight.Bold
 }
 
+const val TABULAR_NUMERALS_FEATURE = "tnum"
+
+fun TextStyle.tabular(): TextStyle = copy(fontFeatureSettings = TABULAR_NUMERALS_FEATURE)
+
 val SpendwiseTypography = Typography(
     displaySmall = TextStyle(
         fontFamily = SpendwiseFontFamilies.default,
-        fontWeight = SpendwiseFontWeights.semiBold,
+        fontWeight = SpendwiseFontWeights.bold,
         fontSize = SpendwiseFontSizes.displaySmall,
         lineHeight = SpendwiseLineHeights.displaySmall,
-        letterSpacing = SpendwiseLetterSpacing.displaySmall
+        letterSpacing = SpendwiseLetterSpacing.displaySmall,
+        fontFeatureSettings = TABULAR_NUMERALS_FEATURE
     ),
     headlineSmall = TextStyle(
         fontFamily = SpendwiseFontFamilies.default,
@@ -78,7 +85,8 @@ val SpendwiseTypography = Typography(
         fontFamily = SpendwiseFontFamilies.default,
         fontWeight = SpendwiseFontWeights.semiBold,
         fontSize = SpendwiseFontSizes.large,
-        lineHeight = SpendwiseLineHeights.large
+        lineHeight = SpendwiseLineHeights.large,
+        letterSpacing = SpendwiseLetterSpacing.titleMedium
     ),
     bodyLarge = TextStyle(
         fontFamily = SpendwiseFontFamilies.default,
@@ -114,7 +122,8 @@ val SpendwiseTypography = Typography(
         fontFamily = SpendwiseFontFamilies.default,
         fontWeight = SpendwiseFontWeights.medium,
         fontSize = SpendwiseFontSizes.micro,
-        lineHeight = SpendwiseLineHeights.micro
+        lineHeight = SpendwiseLineHeights.micro,
+        letterSpacing = SpendwiseLetterSpacing.labelMicro
     )
 )
 

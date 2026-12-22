@@ -2,8 +2,8 @@ package com.example.spendwise.data.workbook
 
 import android.content.Context
 import com.example.spendwise.core.logging.AppLog
-import com.example.spendwise.ui.theme.AppToast
 import com.example.spendwise.domain.auth.AccountScopeKey
+import com.example.spendwise.ui.widget.SpendwiseWidgetUpdater
 import com.example.spendwise.domain.workbook.ImportedSession
 import com.example.spendwise.domain.workbook.ImportedTransaction
 import com.example.spendwise.domain.workbook.ImportedTransactionStore
@@ -32,6 +32,7 @@ import org.json.JSONObject
 class LocalImportedTransactionStore @Inject constructor(
     @ApplicationContext context: Context,
 ) : ImportedTransactionStore {
+    private val appContext = context.applicationContext
     private val filesDir = context.filesDir
     private val legacyFile = File(filesDir, STORAGE_FILE_NAME)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -213,6 +214,7 @@ class LocalImportedTransactionStore @Inject constructor(
                 if (writeVersion.get() != version) return@synchronized
                 deleteSessionFromDisk(accountId)
             }
+            SpendwiseWidgetUpdater.requestUpdate(appContext)
         }
     }
 
@@ -227,6 +229,7 @@ class LocalImportedTransactionStore @Inject constructor(
                 if (writeVersion.get() != version) return@synchronized
                 writeSessionToDisk(accountId, updated)
             }
+            SpendwiseWidgetUpdater.requestUpdate(appContext)
         }
     }
 
@@ -240,6 +243,7 @@ class LocalImportedTransactionStore @Inject constructor(
                 if (writeVersion.get() != version) return@synchronized
                 writeSessionToDisk(accountId, updated)
             }
+            SpendwiseWidgetUpdater.requestUpdate(appContext)
         }
     }
 
@@ -270,7 +274,6 @@ class LocalImportedTransactionStore @Inject constructor(
             decodeSession(raw)
         } catch (error: Exception) {
             AppLog.e(TAG, "readSessionFromDisk :: Failed to read persisted imported session", error)
-            AppToast.showError(message = error.message)
             null
         }
     }
@@ -291,7 +294,6 @@ class LocalImportedTransactionStore @Inject constructor(
             }
         } catch (error: IOException) {
             AppLog.e(TAG, "writeSessionToDisk :: Failed to persist imported session", error)
-            AppToast.showError(message = error.message)
         }
     }
 

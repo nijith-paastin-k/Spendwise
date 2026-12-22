@@ -28,7 +28,10 @@ import com.example.spendwise.domain.preferences.PaymentMethodPreferenceRepositor
 import com.example.spendwise.domain.preferences.PaymentMethodPreferences
 import com.example.spendwise.domain.preferences.SetThemeMode
 import com.example.spendwise.domain.preferences.SupportedCurrency
+import com.example.spendwise.domain.savings.SavingsGoalRepository
+import com.example.spendwise.domain.wallet.WalletRepository
 import com.example.spendwise.domain.workbook.ImportedTransactionStore
+import com.example.spendwise.domain.workbook.TrackedBillsRepository
 import com.example.spendwise.domain.workbook.TransactionCategorizer
 import com.example.spendwise.ui.theme.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -54,6 +57,9 @@ class SpendwiseViewModel @Inject constructor(
     private val paymentMethodPreferenceRepository: PaymentMethodPreferenceRepository,
     private val notificationPreferenceRepository: NotificationPreferenceRepository,
     private val emiRepository: EmiRepository,
+    private val walletRepository: WalletRepository,
+    private val savingsGoalRepository: SavingsGoalRepository,
+    private val trackedBillsRepository: TrackedBillsRepository,
     private val backupManager: SpendwiseBackupManager,
     private val pdfReportWriter: SpendwisePdfReportWriter,
     private val authRepository: AuthRepository,
@@ -499,6 +505,9 @@ class SpendwiseViewModel @Inject constructor(
     suspend fun createEncryptedBackup(password: String): String = withContext(Dispatchers.Default) {
         val session = importedTransactionStore.session.value
         val plans = emiRepository.plans.first()
+        val wallets = walletRepository.wallets.first()
+        val savingsGoals = savingsGoalRepository.goals.first()
+        val trackedBillStates = trackedBillsRepository.states.first()
         val payload = SpendwiseBackupPayload(
             transactions = session.transactions,
             sourceName = session.sourceName,
@@ -507,6 +516,11 @@ class SpendwiseViewModel @Inject constructor(
             paymentMethodPreferences = uiState.value.paymentMethodPreferences,
             notificationPreferences = uiState.value.notificationPreferences,
             budgetPreferences = uiState.value.budgetPreferences,
+            wallets = wallets,
+            savingsGoals = savingsGoals,
+            trackedBillStates = trackedBillStates,
+            currencyPreferences = uiState.value.currencyPreferences,
+            themeMode = uiState.value.themeMode,
         )
         backupManager.createEncryptedBackup(payload, password)
     }
@@ -520,10 +534,36 @@ class SpendwiseViewModel @Inject constructor(
         if (replaceExisting) {
             importedTransactionStore.setImported(payload.transactions, payload.sourceName)
             emiRepository.replaceAllPlans(payload.emiPlans)
+            val existingWalletIds = walletRepository.wallets.first().map { it.id }.toSet()
+            val restoredWalletIds = payload.wallets.map { it.id }.toSet()
+            (existingWalletIds - restoredWalletIds).forEach { walletRepository.deleteWallet(it) }
+            payload.wallets.forEach { walletRepository.saveWallet(it) }
+
+            val existingGoalIds = savingsGoalRepository.goals.first().map { it.id }.toSet()
+            val restoredGoalIds = payload.savingsGoals.map { it.id }.toSet()
+            (existingGoalIds - restoredGoalIds).forEach { savingsGoalRepository.deleteGoal(it) }
+            payload.savingsGoals.forEach { savingsGoalRepository.saveGoal(it) }
+
+            val existingBillKeys = trackedBillsRepository.states.first().keys
+            (existingBillKeys - payload.trackedBillStates.keys).forEach { key ->
+                trackedBillsRepository.setStatus(
+                    merchantKey = key,
+                    status = com.example.spendwise.domain.workbook.TrackedBillStatus.ACTIVE,
+                    date = "",
+                )
+            }
+            payload.trackedBillStates.forEach { [key, state] ->
+                trackedBillsRepository.setStatus(key, state.status, state.lastUpdatedDate)
+            }
         } else {
             importedTransactionStore.mergeImported(payload.transactions, payload.sourceName)
             payload.emiPlans.forEach { plan ->
                 emiRepository.savePlan(plan)
+            }
+            payload.wallets.forEach { walletRepository.saveWallet(it) }
+            payload.savingsGoals.forEach { savingsGoalRepository.saveGoal(it) }
+            payload.trackedBillStates.forEach { [key, state] ->
+                trackedBillsRepository.setStatus(key, state.status, state.lastUpdatedDate)
             }
         }
         TransactionCategorizer.updatePreferences(payload.categoryPreferences)
@@ -531,6 +571,21 @@ class SpendwiseViewModel @Inject constructor(
         budgetPreferenceRepository.setBudgetPreferences(payload.budgetPreferences)
         paymentMethodPreferenceRepository.setPaymentMethodPreferences(payload.paymentMethodPreferences)
         notificationPreferenceRepository.setNotificationPreferences(payload.notificationPreferences)
+        payload.currencyPreferences?.let { restoredCurrency ->
+            val currentCurrency = uiState.value.currencyPreferences
+            val mergedCurrency = if (currentCurrency.baseCurrency == restoredCurrency.baseCurrency) {
+                restoredCurrency.copy(
+                    exchangeRates = currentCurrency.exchangeRates,
+                    ratesUpdatedAtMillis = currentCurrency.ratesUpdatedAtMillis,
+                )
+            } else {
+                restoredCurrency
+            }
+            currencyPreferenceRepository.setCurrencyPreferences(mergedCurrency)
+        }
+        payload.themeMode?.let { mode ->
+            setThemeMode(mode)
+        }
         payload.transactions.size to payload.emiPlans.size
     }
 

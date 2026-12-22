@@ -9,7 +9,7 @@ import com.example.spendwise.domain.auth.AccountScopeKey
 import com.example.spendwise.domain.auth.AuthRepository
 import com.example.spendwise.domain.preferences.BudgetPreferenceRepository
 import com.example.spendwise.domain.preferences.BudgetPreferences
-import com.example.spendwise.ui.theme.AppToast
+import com.example.spendwise.ui.widget.SpendwiseWidgetUpdater
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.math.BigDecimal
 import javax.inject.Inject
@@ -29,6 +29,7 @@ class BudgetPreferenceDataStore @Inject constructor(
     @ApplicationContext context: Context,
     private val authRepository: AuthRepository,
 ) : BudgetPreferenceRepository {
+    private val appContext = context.applicationContext
     private val dataStore = context.settingsDataStore
 
     override val budgetPreferences: Flow<BudgetPreferences> =
@@ -62,6 +63,7 @@ class BudgetPreferenceDataStore @Inject constructor(
                 prefs.remove(BUDGET_PREFERENCES_KEY)
             }
         }
+        SpendwiseWidgetUpdater.requestUpdate(appContext)
     }
 
     private fun scopedKeyFor(accountId: String): Preferences.Key<String> =
@@ -116,7 +118,6 @@ class BudgetPreferenceDataStore @Inject constructor(
                 )
             } catch (exception: JSONException) {
                 AppLog.e(TAG, "decodePreferences :: Corrupt budget preferences payload", exception)
-                AppToast.showError(message = exception.message)
                 BudgetPreferences.DEFAULT
             }
         }

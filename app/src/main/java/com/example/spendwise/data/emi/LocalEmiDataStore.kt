@@ -10,6 +10,7 @@ import com.example.spendwise.domain.auth.AuthRepository
 import com.example.spendwise.domain.emi.EmiPlan
 import com.example.spendwise.domain.emi.EmiRepository
 import com.example.spendwise.domain.emi.EmiScheduleCalculations
+import com.example.spendwise.ui.widget.SpendwiseWidgetUpdater
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.math.BigDecimal
 import javax.inject.Inject
@@ -31,6 +32,7 @@ class LocalEmiDataStore @Inject constructor(
     @ApplicationContext context: Context,
     private val authRepository: AuthRepository,
 ) : EmiRepository {
+    private val appContext = context.applicationContext
     private val dataStore = context.emiDataStore
 
     override val plans: Flow<List<EmiPlan>> = authRepository.currentAccount.flatMapLatest { account ->
@@ -58,6 +60,7 @@ class LocalEmiDataStore @Inject constructor(
             preferences[key] = encodePlans(current)
             claimLegacyOwner(preferences, accountId)
         }
+        SpendwiseWidgetUpdater.requestUpdate(appContext)
     }
 
     override suspend fun replaceAllPlans(plans: List<EmiPlan>) {
@@ -67,6 +70,7 @@ class LocalEmiDataStore @Inject constructor(
             preferences[key] = encodePlans(plans)
             claimLegacyOwner(preferences, accountId)
         }
+        SpendwiseWidgetUpdater.requestUpdate(appContext)
     }
 
     override suspend fun deletePlan(id: String) {
@@ -77,6 +81,7 @@ class LocalEmiDataStore @Inject constructor(
             preferences[key] = encodePlans(updated)
             claimLegacyOwner(preferences, accountId)
         }
+        SpendwiseWidgetUpdater.requestUpdate(appContext)
     }
 
     override suspend fun markInstallmentPaid(id: String) {
@@ -97,6 +102,7 @@ class LocalEmiDataStore @Inject constructor(
             preferences[key] = encodePlans(updated)
             claimLegacyOwner(preferences, accountId)
         }
+        SpendwiseWidgetUpdater.requestUpdate(appContext)
     }
 
     private suspend fun activeAccountIdOrNull(): String? =

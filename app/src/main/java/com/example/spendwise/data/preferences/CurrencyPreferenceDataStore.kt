@@ -7,8 +7,8 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.example.spendwise.core.logging.AppLog
 import com.example.spendwise.domain.preferences.CurrencyPreferenceRepository
-import com.example.spendwise.ui.theme.AppToast
 import com.example.spendwise.domain.preferences.CurrencyPreferences
+import com.example.spendwise.ui.widget.SpendwiseWidgetUpdater
 import com.example.spendwise.domain.preferences.NumberGroupingStyle
 import com.example.spendwise.domain.preferences.SupportedCurrency
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -22,6 +22,7 @@ import org.json.JSONObject
 class CurrencyPreferenceDataStore @Inject constructor(
     @ApplicationContext context: Context,
 ) : CurrencyPreferenceRepository {
+    private val appContext = context.applicationContext
     private val dataStore = context.settingsDataStore
 
     override val currencyPreferences: Flow<CurrencyPreferences> = dataStore.data.map { prefs ->
@@ -61,6 +62,7 @@ class CurrencyPreferenceDataStore @Inject constructor(
                 prefs[RATES_UPDATED_AT_KEY] = updatedAt
             }
         }
+        SpendwiseWidgetUpdater.requestUpdate(appContext)
     }
 
     private fun encodeRates(rates: Map<String, Double>): String {
@@ -89,7 +91,6 @@ class CurrencyPreferenceDataStore @Inject constructor(
             }
         } catch (parseException: Exception) {
             AppLog.e("CURRENCY PREFS", "decodeRates :: Failed to parse stored exchange rates", parseException)
-            AppToast.showError(message = parseException.message)
             emptyMap()
         }
     }
