@@ -23,7 +23,7 @@ val facebookClientToken: String = localProperties.getProperty("FACEBOOK_CLIENT_T
 val facebookScheme: String = if (facebookAppId.isNotBlank()) "fb$facebookAppId" else "fb-unconfigured"
 
 android {
-    namespace = "com.example.spendwise"
+    namespace = "com.example.finvault"
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
@@ -31,7 +31,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.spendwise"
+        applicationId = "com.example.finvault"
         minSdk = 24
         targetSdk = 37
         versionCode = 1
@@ -88,6 +88,10 @@ configurations.configureEach {
     resolutionStrategy.force(libs.kotlin.metadata.jvm)
 }
 
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
@@ -101,6 +105,8 @@ dependencies {
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
+    implementation(libs.androidx.room3.runtime)
+    ksp(libs.androidx.room3.compiler)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.play.services.auth)
     implementation(libs.facebook.login)
@@ -118,6 +124,7 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.room3.testing)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Spendwise"
+rootProject.name = "FinVault"
 include(":app")

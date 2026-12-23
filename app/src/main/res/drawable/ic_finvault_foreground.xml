@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Main shield outline flowing continuously into the upward growth arrow -->
+    <path
+        android:pathData="M41.0,77.3 C46.0,80.3 50.8,82.0 54.0,82.6 C59.8,81.5 68.8,76.8 74.2,68.2 C77.8,62.5 79.5,57.2 79.5,51.2 L79.5,35.2 C79.5,33.7 78.6,32.4 77.2,31.9 L54.9,23.9 C54.3,23.7 53.7,23.7 53.1,23.9 L30.8,31.9 C29.4,32.4 28.5,33.7 28.5,35.2 L28.5,51.2 C28.5,58.6 31.2,66.2 36.6,73.1 L47.2,61.0 L54.5,68.4 L68.6,53.4"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3.6">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="82"
+                android:endY="54"
+                android:startX="26"
+                android:startY="54"
+                android:type="linear">
+                <item
+                    android:color="#C6FF3D"
+                    android:offset="0.0" />
+                <item
+                    android:color="#A8EE6E"
+                    android:offset="0.52" />
+                <item
+                    android:color="#91D5AE"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Filled arrowhead at the end of the upward growth arrow -->
+    <path
+        android:pathData="M74.4,47.2 L63.5,50.5 L71.9,58.4 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="82"
+                android:endY="54"
+                android:startX="26"
+                android:startY="54"
+                android:type="linear">
+                <item
+                    android:color="#C6FF3D"
+                    android:offset="0.0" />
+                <item
+                    android:color="#A8EE6E"
+                    android:offset="0.52" />
+                <item
+                    android:color="#91D5AE"
+                    android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Crisp off-white open vault dial arc -->
+    <path
+        android:pathData="M42.1,57.4 A14.5,14.5 0 1,1 67.3,44.0"
+        android:strokeColor="#F1F5F2"
+        android:strokeLineCap="butt"
+        android:strokeWidth="3.4" />
+
+    <!-- Crisp off-white rounded geometric emblem / wallet flap inside the arc -->
+    <path
+        android:fillColor="#F1F5F2"
+        android:pathData="M47.2,45.2 H59.8 Q62.0,45.2 62.0,47.4 V48.3 Q62.0,49.5 61.0,50.3 L55.0,54.3 Q53.5,55.3 52.0,54.3 L46.0,50.3 Q45.0,49.5 45.0,48.3 V47.4 Q45.0,45.2 47.2,45.2 Z" />
+</vector>

@@ -8,10 +8,10 @@
         android:shortcutLongLabel="@string/shortcut_add_entry_long">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.example.spendwise"
-            android:targetClass="com.example.spendwise.MainActivity">
+            android:targetPackage="com.example.finvault"
+            android:targetClass="com.example.finvault.presentation.MainActivity">
             <extra
-                android:name="com.example.spendwise.EXTRA_OPEN_ADD_ENTRY"
+                android:name="com.example.finvault.EXTRA_OPEN_ADD_ENTRY"
                 android:value="true" />
         </intent>
     </shortcut>
@@ -23,10 +23,10 @@
         android:shortcutLongLabel="@string/shortcut_analysis_long">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.example.spendwise"
-            android:targetClass="com.example.spendwise.MainActivity">
+            android:targetPackage="com.example.finvault"
+            android:targetClass="com.example.finvault.presentation.MainActivity">
             <extra
-                android:name="com.example.spendwise.EXTRA_OPEN_ANALYSIS"
+                android:name="com.example.finvault.EXTRA_OPEN_ANALYSIS"
                 android:value="true" />
         </intent>
     </shortcut>

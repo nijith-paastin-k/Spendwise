@@ -9,7 +9,7 @@
     </queries>
 
     <application
-        android:name=".SpendwiseApplication"
+        android:name=".presentation.FinVaultApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -17,11 +17,11 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Spendwise">
+        android:theme="@style/Theme.FinVault">
         <activity
-            android:name=".MainActivity"
+            android:name=".presentation.MainActivity"
             android:exported="true"
-            android:theme="@style/Theme.Spendwise"
+            android:theme="@style/Theme.FinVault"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -37,6 +37,14 @@
                 <data android:mimeType="text/csv" />
                 <data android:mimeType="text/comma-separated-values" />
                 <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="finvault"
+                    android:host="reset-password" />
             </intent-filter>
             <meta-data
                 android:name="android.app.shortcuts"
@@ -94,7 +102,7 @@
         </provider>
 
         <receiver
-            android:name=".ui.widget.SpendwiseSummaryWidgetReceiver"
+            android:name=".presentation.utils.FinVaultSummaryWidgetReceiver"
             android:exported="true"
             android:label="@string/app_name">
             <intent-filter>
@@ -102,7 +110,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/spendwise_summary_widget_info" />
+                android:resource="@xml/finvault_summary_widget_info" />
         </receiver>
     </application>
 

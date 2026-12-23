@@ -1,6 +1,6 @@
-# SpendWise
+# FinVault
 
-SpendWise is a privacy-focused Android personal finance manager built with Kotlin, Jetpack Compose, Material 3, and Hilt. It helps users track expenses and income, import bank statements (XLSX/CSV/PDF), manage EMI repayment schedules, monitor budgets, and protect their data with encrypted backups and biometric/PIN app lock.
+FinVault is a privacy-focused Android personal finance manager built with Kotlin, Jetpack Compose, Material 3, and Hilt. It helps users track expenses and income, import bank statements (XLSX/CSV/PDF), manage EMI repayment schedules, monitor budgets, and protect their data with encrypted backups and biometric/PIN app lock.
 
 ## Key Features
 
@@ -34,7 +34,7 @@ SpendWise is a privacy-focused Android personal finance manager built with Kotli
 ## Project Structure
 
 ```text
-app/src/main/java/com/example/spendwise/
+app/src/main/java/com/example/finvault/
 ├── core/         # Shared MVI base, logging, and WorkManager workers
 ├── data/         # DataStore/file repositories, PDF/XLSX parsers, backup/export
 ├── di/           # Hilt bindings
