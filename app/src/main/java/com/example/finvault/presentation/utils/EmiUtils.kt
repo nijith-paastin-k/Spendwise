@@ -13,8 +13,6 @@ import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.abs
 
-// --- EmiPlan ---
-
 data class EmiPlan(
     val id: String,
     val name: String,
@@ -81,8 +79,6 @@ data class EmiPlan(
         }
     }
 }
-
-// --- EmiPayoffPlanner ---
 
 enum class PayoffStrategy {
     SNOWBALL,
@@ -264,8 +260,6 @@ object EmiPayoffPlanner {
     }
 }
 
-// --- EmiPaymentMatcher ---
-
 data class EmiPaymentInsights(
     val calculatedFromOutstanding: Int? = null,
     val calculatedPendingFromOutstanding: Int = 0,
@@ -395,8 +389,6 @@ object EmiPaymentMatcher {
     private const val MIN_KEYWORD_LENGTH = 4
     private const val DUE_DAY_WINDOW = 5
 }
-
-// --- EmiScheduleCalculations ---
 
 object EmiScheduleCalculations {
     fun isValidDate(value: String): Boolean = parseDate(value) != null
@@ -551,8 +543,6 @@ object EmiScheduleCalculations {
     private const val RATE_SCALE = 10
     private const val BALANCE_SCALE = 6
 }
-
-// --- EmiAmortizationCalculator ---
 
 data class AmortizationInstallment(
     val number: Int,

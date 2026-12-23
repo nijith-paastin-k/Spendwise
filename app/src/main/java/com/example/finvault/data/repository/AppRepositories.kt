@@ -105,8 +105,6 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-// --- LocalEmiScheduleDocumentRepository ---
-
 private val Context.emiScheduleDocumentsDataStore by preferencesDataStore(
     name = "emi_schedule_documents",
 )
@@ -349,8 +347,6 @@ class LocalEmiScheduleDocumentRepository @Inject constructor(
         private val LEGACY_OWNER_KEY = stringPreferencesKey("emi_docs_legacy_owner")
     }
 }
-
-// --- RoomRepositories ---
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Singleton
@@ -775,8 +771,6 @@ class RoomTrackedBillsRepository @Inject constructor(
         }
     }
 }
-
-// --- TransactionRepositories ---
 
 @Singleton
 class RoomImportedTransactionStore @Inject constructor(

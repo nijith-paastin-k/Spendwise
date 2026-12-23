@@ -20,23 +20,17 @@ import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
-// --- SetThemeMode ---
-
 class SetThemeMode @Inject constructor(
     private val repository: ThemePreferenceRepository
 ) {
     suspend operator fun invoke(mode: AppearanceMode) = repository.setThemeMode(mode)
 }
 
-// --- ObserveThemeMode ---
-
 class ObserveThemeMode @Inject constructor(
     private val repository: ThemePreferenceRepository
 ) {
     operator fun invoke() = repository.themeMode
 }
-
-// --- BudgetAlertEvaluator ---
 
 data class BudgetCycleWindow(
     val cycleKey: String,

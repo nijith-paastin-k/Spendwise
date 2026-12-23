@@ -25,8 +25,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-// --- GoogleUserInfoClient ---
-
 data class GoogleProfile(
     val email: String,
     val name: String?
@@ -77,8 +75,6 @@ class GoogleUserInfoClient @Inject constructor() {
         const val TIMEOUT_MS = 15_000
     }
 }
-
-// --- FacebookUserInfoClient ---
 
 data class FacebookProfile(
     val id: String,
@@ -132,8 +128,6 @@ class FacebookUserInfoClient @Inject constructor() {
         const val TIMEOUT_MS = 15_000
     }
 }
-
-// --- OpenExchangeRateRepository ---
 
 @Singleton
 class OpenExchangeRateRepository @Inject constructor() : ExchangeRateRepository {
@@ -211,8 +205,6 @@ class OpenExchangeRateRepository @Inject constructor() : ExchangeRateRepository 
         const val TIMEOUT_MS = 12_000
     }
 }
-
-// --- GoogleDriveWorkbookRepository ---
 
 @Singleton
 class GoogleDriveWorkbookRepository @Inject constructor() : GoogleDriveRepository {

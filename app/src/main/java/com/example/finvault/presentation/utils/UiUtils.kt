@@ -3120,7 +3120,6 @@ fun FinVaultBrandLogo(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    // Scale slightly past the adaptive-icon outer margin so the FV shield fills the badge crisply.
                     scaleX = 1.24f
                     scaleY = 1.24f
                 }

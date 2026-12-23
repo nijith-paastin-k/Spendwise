@@ -101,8 +101,6 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-// --- EncryptedVaultDocumentStore ---
-
 @OptIn(ExperimentalCoroutinesApi::class)
 @Singleton
 class EncryptedVaultDocumentStore @Inject constructor(
@@ -301,8 +299,6 @@ class EncryptedVaultDocumentStore @Inject constructor(
         }
     }
 }
-
-// --- FeatureDataStores ---
 
 private val Context.emiDataStore by preferencesDataStore(name = "emi_store")
 private val Context.notificationMessagesDataStore by preferencesDataStore(name = "notification_messages")
@@ -1043,8 +1039,6 @@ class TrackedBillsDataStore @Inject constructor(
     }
 }
 
-// --- FinVaultDatabase ---
-
 @Database(
     entities = [
         TransactionEntity::class,
@@ -1072,8 +1066,6 @@ abstract class FinVaultDatabase : RoomDatabase() {
         const val DATABASE_NAME = "finvault.db"
     }
 }
-
-// --- FinVaultEntities ---
 
 @Entity(
     tableName = "transactions",
@@ -1402,8 +1394,6 @@ data class NotificationMessageEntity(
     }
 }
 
-// --- FinVaultDaos ---
-
 @Dao
 interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE account_id = :accountId ORDER BY date DESC, rowid ASC")
@@ -1686,8 +1676,6 @@ interface NotificationDao {
     suspend fun trimOverflow(accountId: String, maxCount: Int)
 }
 
-// --- RoomConverters ---
-
 class RoomConverters {
     @ColumnTypeConverter
     fun fromBigDecimal(value: BigDecimal?): String? = value?.toPlainString()
@@ -1743,8 +1731,6 @@ class RoomConverters {
     }
 }
 
-// --- RoomLegacyMigrationFlags ---
-
 @Singleton
 class RoomLegacyMigrationFlags @Inject constructor(
     @ApplicationContext context: Context,
@@ -1775,8 +1761,6 @@ class RoomLegacyMigrationFlags @Inject constructor(
         const val DOMAIN_NOTIFICATIONS = "notifications"
     }
 }
-
-// --- LocalAuthDataStore ---
 
 private val Context.authDataStore by preferencesDataStore(name = "auth_store")
 
@@ -2099,8 +2083,6 @@ class LocalAuthDataStore @Inject constructor(
         val otpHash = PasswordHasher.hash(otp)
         val expiresAt = System.currentTimeMillis() + RESET_CHALLENGE_TTL_MILLIS
 
-        // Dev/offline mode resolves the local account directly; a production backend should
-        // return a generic response to avoid revealing whether an account exists.
         dataStore.edit { preferences ->
             val records = parseRecords(preferences[ACCOUNTS_JSON_KEY])
             val identityType = when (channel) {
@@ -2182,7 +2164,7 @@ class LocalAuthDataStore @Inject constructor(
                 preferences[RESET_CHALLENGES_JSON_KEY] = serializeResetChallenges(challenges)
                 return@edit
             }
-            // Replace the consumed OTP challenge with a single-use reset token challenge.
+
             challenges.removeAt(index)
             challenges.removeAll { it.accountId == challenge.accountId && it.kind == RESET_KIND_TOKEN }
             challenges.add(
@@ -2625,8 +2607,6 @@ object PasswordHasher {
         }
     }
 }
-
-// --- PreferenceDataStores ---
 
 internal val Context.settingsDataStore by preferencesDataStore(name = "settings")
 

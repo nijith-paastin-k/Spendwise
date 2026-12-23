@@ -19,8 +19,6 @@ import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
-// --- CashFlowForecast ---
-
 data class CashFlowForecastSnapshot(
     val cycleWindow: BudgetCycleWindow,
     val spentInCycle: BigDecimal,
@@ -80,8 +78,6 @@ object CashFlowForecast {
         )
     }
 }
-
-// --- RecurringBillsDetector ---
 
 enum class RecurringCadence {
     WEEKLY,
@@ -241,8 +237,6 @@ object RecurringBillsDetector {
     private val QUARTERS_PER_YEAR = BigDecimal("4")
 }
 
-// --- TransactionCategorizer ---
-
 object TransactionCategorizer {
     @Volatile
     private var activePreferences: CategoryPreferences = CategoryPreferences.DEFAULT
@@ -397,8 +391,6 @@ object TransactionCategorizer {
             RegexOption.IGNORE_CASE,
         )
 }
-
-// --- ImportedTransactionAnalytics ---
 
 data class DisplayTransaction(
     val id: String,
@@ -858,8 +850,6 @@ object ImportedTransactionAnalytics {
         return parser.parse(value, position)?.takeIf { position.index == value.length }
     }
 }
-
-// --- TransactionDescriptionCleaner ---
 
 object TransactionDescriptionCleaner {
     private val MULTI_SPACE_REGEX = Regex("\\s+")

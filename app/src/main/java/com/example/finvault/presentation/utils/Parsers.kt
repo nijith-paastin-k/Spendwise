@@ -45,8 +45,6 @@ import javax.xml.parsers.ParserConfigurationException
 import org.w3c.dom.Element
 import org.xml.sax.SAXException
 
-// --- EmiScheduleParser ---
-
 @Singleton
 class RepaymentSchedulePdfParser @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -1248,8 +1246,6 @@ internal object EmiScheduleTextParser {
     private const val RATE_LOOKAHEAD_LINES = 2
     private const val DATE_LOOKAHEAD_LINES = 4
 }
-
-// --- TransactionParsers ---
 
 internal class WorkbookFormatException(message: String, cause: Throwable? = null) :
     Exception(message, cause)

@@ -16,8 +16,6 @@ import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
-// --- FinVaultDataExporter ---
-
 data class FinVaultReportSummary(
     val totalIncome: BigDecimal,
     val totalExpense: BigDecimal,
@@ -133,8 +131,6 @@ object FinVaultDataExporter {
         }
     }
 }
-
-// --- FinVaultPdfReportWriter ---
 
 @Singleton
 class FinVaultPdfReportWriter @Inject constructor() {

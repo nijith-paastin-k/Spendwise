@@ -107,7 +107,6 @@ fun DocumentVaultScreen(
 ) {
     val context = LocalContext.current
 
-    // Block screenshots and recents previews while the Document Vault is open.
     DisposableEffect(context) {
         val window = (context as? Activity)?.window
         val hadSecureFlag = window != null &&
@@ -406,7 +405,6 @@ private fun VaultDocumentEditorSheet(
                 fontWeight = FontWeight.Bold,
             )
 
-            // Live authentic card preview as the user types.
             VaultDocumentFace(
                 document = previewDocument,
                 revealed = true,
