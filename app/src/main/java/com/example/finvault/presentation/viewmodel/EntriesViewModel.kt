@@ -800,18 +800,18 @@ class EntriesViewModel @Inject constructor(
             .fold(BigDecimal.ZERO) { acc, tx -> acc + tx.amount }
         val weeklyExpenseByKey = filteredDebits
             .groupBy { isoWeekKey(it.date) }
-            .mapValues { (_, weekEntries) ->
+            .mapValues { [_, weekEntries] ->
                 weekEntries.fold(BigDecimal.ZERO) { acc, tx -> acc + tx.amount }
             }
         val monthlyExpenseByKey = filteredDebits
             .groupBy { it.date.take(7) }
-            .mapValues { (_, monthEntries) ->
+            .mapValues { [_, monthEntries] ->
                 monthEntries.fold(BigDecimal.ZERO) { acc, tx -> acc + tx.amount }
             }
         val groups = filtered
             .groupBy { it.date }
             .toSortedMap(reverseOrder())
-            .map { (date, entries) ->
+            .map { [date, entries] ->
                 val debits = entries.filter { it.type == ImportedTransactionType.DEBIT }
                 val dayExpense = debits.fold(BigDecimal.ZERO) { acc, tx -> acc + tx.amount }
                 val dayIncome = entries
@@ -819,7 +819,7 @@ class EntriesViewModel @Inject constructor(
                     .fold(BigDecimal.ZERO) { acc, tx -> acc + tx.amount }
                 val categoryTotals = debits
                     .groupBy { TransactionCategorizer.categorize(it) }
-                    .map { (category, catEntries) ->
+                    .map { [category, catEntries] ->
                         DayCategoryTotal(
                             category = category,
                             amount = catEntries.fold(BigDecimal.ZERO) { acc, tx -> acc + tx.amount },
@@ -951,9 +951,9 @@ class EntriesViewModel @Inject constructor(
         val week = calendar.get(Calendar.WEEK_OF_YEAR)
         val month = calendar.get(Calendar.MONTH)
         val year = calendar.get(Calendar.YEAR)
-        val weekYear = when {
-            month == Calendar.JANUARY && week >= 52 -> year - 1
-            month == Calendar.DECEMBER && week == 1 -> year + 1
+        val weekYear = when (month) {
+            Calendar.JANUARY if week >= 52 -> year - 1
+            Calendar.DECEMBER if week == 1 -> year + 1
             else -> year
         }
         return String.format(Locale.ROOT, "%04d-W%02d", weekYear, week)

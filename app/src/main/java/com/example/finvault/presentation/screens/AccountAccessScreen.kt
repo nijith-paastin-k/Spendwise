@@ -78,8 +78,9 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -191,7 +192,6 @@ enum class LoginMethod(@StringRes val labelRes: Int) {
     USERNAME_OTP(R.string.login_username_otp),
     USERNAME_PIN(R.string.login_username_pin),
     USERNAME_PASSWORD(R.string.login_username_password),
-    FINGERPRINT(R.string.login_fingerprint),
     GOOGLE(R.string.login_google),
     FACEBOOK(R.string.login_facebook),
     X(R.string.login_x),
@@ -1813,7 +1813,10 @@ internal fun CountryDialCodePickerSheet(
     onSelect: (CountryDialCode) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
     var query by remember { mutableStateOf("") }
     val filtered = remember(query) {
         val trimmed = query.trim().lowercase(Locale.ROOT)
@@ -2009,30 +2012,6 @@ private fun mapGoogleAuthException(exception: Exception): AccountAccessIntent {
         }
     }
     return AccountAccessIntent.GoogleAuthError(AuthError.GoogleSignInFailed)
-}
-
-internal fun authErrorMessageRes(error: AuthError): Int = when (error) {
-    AuthError.MissingRequiredFields -> R.string.auth_error_missing_required
-    AuthError.InvalidEmail -> R.string.auth_error_invalid_email
-    AuthError.PasswordTooShort -> R.string.auth_error_password_short
-    AuthError.PasswordsDoNotMatch -> R.string.auth_error_passwords_mismatch
-    AuthError.InvalidPin -> R.string.auth_error_invalid_pin
-    AuthError.AccountAlreadyExists -> R.string.auth_error_account_exists
-    AuthError.AccountNotFound -> R.string.auth_error_account_not_found
-    AuthError.InvalidCredentials -> R.string.auth_error_invalid_credentials
-    AuthError.CurrentPasswordIncorrect -> R.string.auth_error_current_password_incorrect
-    AuthError.OtpNotAvailableOffline -> R.string.auth_error_otp_offline
-    AuthError.PinNotSet -> R.string.auth_error_pin_not_set
-    AuthError.GoogleNotConfigured -> R.string.auth_error_google_not_configured
-    AuthError.GoogleSignInFailed -> R.string.auth_error_google_failed
-    AuthError.FacebookNotConfigured -> R.string.auth_error_facebook_not_configured
-    AuthError.FacebookSignInFailed -> R.string.auth_error_facebook_failed
-    AuthError.ExternalProviderUnavailable -> R.string.auth_not_configured_message
-    AuthError.InvalidOtp -> R.string.auth_error_invalid_otp
-    AuthError.OtpExpired -> R.string.auth_error_otp_expired
-    AuthError.OtpTooManyAttempts -> R.string.auth_error_otp_too_many_attempts
-    AuthError.InvalidResetLink -> R.string.auth_error_invalid_reset_link
-    AuthError.InvalidMobileNumber -> R.string.auth_error_invalid_mobile
 }
 
 @Composable

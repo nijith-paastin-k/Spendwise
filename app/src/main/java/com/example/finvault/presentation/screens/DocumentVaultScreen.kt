@@ -53,10 +53,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -97,7 +98,6 @@ import com.example.finvault.presentation.utils.FinVaultSpacing
 import java.util.Locale
 import java.util.UUID
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DocumentVaultScreen(
     documents: List<VaultDocument>,
@@ -141,8 +141,12 @@ fun DocumentVaultScreen(
 
     fun copyToClipboard(document: VaultDocument) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        @Suppress("UsePropertyAccessSyntax")
         clipboard?.setPrimaryClip(
-            ClipData.newPlainText(document.title.ifBlank { document.type.defaultTitle }, document.documentNumber),
+            ClipData.newPlainText(
+                document.title.ifBlank { document.type.defaultTitle },
+                document.documentNumber,
+            ),
         )
         AppToast.showInfo(messageRes = R.string.vault_copied_toast)
     }
@@ -349,7 +353,10 @@ private fun VaultDocumentEditorSheet(
     onSave: (VaultDocument) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
     var selectedType by remember(initial) { mutableStateOf(initial?.type ?: VaultDocumentType.AADHAAR) }
     var title by remember(initial) { mutableStateOf(initial?.title.orEmpty()) }
     var documentNumber by remember(initial) { mutableStateOf(initial?.documentNumber.orEmpty()) }
@@ -670,7 +677,7 @@ private fun fieldLabelsFor(type: VaultDocumentType): VaultFieldLabels = when (ty
         secondary = "Model / Vehicle class",
         variant = "Fuel (Petrol / Diesel / EV)",
         issueOrDob = "Reg date",
-        expiry = "Valid upto",
+        expiry = "Valid up to",
     )
     VaultDocumentType.DRIVING_LICENCE -> VaultFieldLabels(
         number = "Licence number",
@@ -1085,7 +1092,7 @@ private fun PanCardFace(
                         color = Color.White.copy(alpha = 0.72f),
                     )
                     Text(
-                        text = formattedNumber.ifBlank { "XXXXX0000X" },
+                        text = formattedNumber.ifBlank { "•••••0000•" },
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontFamily = FontFamily.Monospace,
                             letterSpacing = 2.sp,
@@ -1787,7 +1794,7 @@ private fun VehicleRcCardFace(
                     if (document.expiryDate.isNotBlank()) {
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
-                                text = "VALID UPTO",
+                                text = "VALID UP TO",
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
                                 color = Color(0xFF6B7280),
                             )

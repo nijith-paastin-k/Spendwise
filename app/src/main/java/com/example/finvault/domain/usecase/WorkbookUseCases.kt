@@ -62,9 +62,7 @@ object CashFlowForecast {
 
         val overallBudget = budgetPreferences.monthlyOverallBudget?.takeIf { it > BigDecimal.ZERO }
         val remainingBudget = overallBudget?.let { limit -> limit - spent - activeMonthlyEmi.coerceAtLeast(BigDecimal.ZERO) }
-        val safePerDay = remainingBudget?.let { remaining ->
-            remaining.divide(BigDecimal(window.daysRemaining.coerceAtLeast(1)), 2, RoundingMode.HALF_UP)
-        }
+        val safePerDay = remainingBudget?.divide(BigDecimal(window.daysRemaining.coerceAtLeast(1)), 2, RoundingMode.HALF_UP)
 
         return CashFlowForecastSnapshot(
             cycleWindow = window,

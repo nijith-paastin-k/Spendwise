@@ -77,7 +77,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -190,8 +189,6 @@ enum class SettingEntry(
         icon = Icons.Filled.Lock
     )
 }
-
-private fun SettingEntry.isPlanned(): Boolean = false
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -383,7 +380,6 @@ fun SettingsScreen(
                     )
                     SettingEntry.PRIVACY -> PrivacyPolicySheet(onDismiss = dismiss)
                     SettingEntry.ABOUT -> AboutFinVaultSheet(
-                        currencySymbol = currencyPreferences.currency.symbol,
                         onDismiss = dismiss
                     )
                     else -> PlannedFeatureSheet(
@@ -504,17 +500,8 @@ private fun SettingRow(
     notificationPreferences: NotificationPreferences,
     onClick: () -> Unit
 ) {
-    val isPlanned = entry.isPlanned()
-    val badgeTint = if (isPlanned) {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    } else {
-        MaterialTheme.colorScheme.primary
-    }
-    val badgeBackground = if (isPlanned) {
-        MaterialTheme.colorScheme.surfaceVariant
-    } else {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-    }
+    val badgeTint = MaterialTheme.colorScheme.primary
+    val badgeBackground = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
 
     Row(
         modifier = Modifier
@@ -604,13 +591,6 @@ private fun SettingRow(
                     ),
                     containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
                     contentColor = MaterialTheme.colorScheme.primary
-                )
-            }
-            isPlanned -> {
-                StatusPill(
-                    text = stringResource(R.string.setting_badge_soon),
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -1943,7 +1923,6 @@ private fun PolicyHighlightRow(
 
 @Composable
 private fun AboutFinVaultSheet(
-    currencySymbol: String,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -2339,13 +2318,11 @@ fun BackupRestoreSheet(
     val createPasswordState = rememberTextFieldState()
     val confirmPasswordState = rememberTextFieldState()
     val restorePasswordState = rememberTextFieldState()
-    var errorMessageRes by rememberSaveable { mutableStateOf<Int?>(null) }
     var isWorking by rememberSaveable { mutableStateOf(false) }
     var pendingRestore by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     val executeRestore: (String, String, Boolean) -> Unit = { envelope, password, replaceExisting ->
         isWorking = true
-        errorMessageRes = null
         scope.launch {
             try {
                 val [entryCount, emiCount] = onRestoreBackup(envelope, password, replaceExisting)
@@ -2361,11 +2338,9 @@ fun BackupRestoreSheet(
                 val mappedRes = mapBackupError(exception.reason)
                 AppLog.e(BACKUP_TAG, "restoreBackup :: Restore failed (${exception.reason})", exception)
                 AppToast.showError(messageRes = mappedRes)
-                errorMessageRes = mappedRes
             } catch (exception: Exception) {
                 AppLog.e(BACKUP_TAG, "restoreBackup :: Failed", exception)
                 AppToast.showError(message = exception.message, messageRes = R.string.backup_error_invalid_format)
-                errorMessageRes = R.string.backup_error_invalid_format
             } finally {
                 isWorking = false
             }
@@ -2379,7 +2354,6 @@ fun BackupRestoreSheet(
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         isWorking = true
-        errorMessageRes = null
         val password = createPasswordState.text.toString()
         scope.launch {
             try {
@@ -2396,7 +2370,6 @@ fun BackupRestoreSheet(
                 val mappedRes = mapBackupError(exception.reason)
                 AppLog.e(BACKUP_TAG, "createBackup :: Backup failed (${exception.reason})", exception)
                 AppToast.showError(messageRes = mappedRes)
-                errorMessageRes = mappedRes
             } catch (exception: Exception) {
                 AppLog.e(BACKUP_TAG, "createBackup :: Failed", exception)
                 AppToast.showError(message = exception.message, messageRes = R.string.backup_create_failed)
@@ -2411,7 +2384,6 @@ fun BackupRestoreSheet(
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         isWorking = true
-        errorMessageRes = null
         val password = restorePasswordState.text.toString()
         scope.launch {
             val envelope = try {
@@ -2423,14 +2395,12 @@ fun BackupRestoreSheet(
             } catch (exception: Exception) {
                 AppLog.e(BACKUP_TAG, "restoreBackup :: Failed reading file", exception)
                 AppToast.showError(message = exception.message, messageRes = R.string.backup_error_invalid_format)
-                errorMessageRes = R.string.backup_error_invalid_format
                 isWorking = false
                 return@launch
             }
             if (envelope == null) {
                 AppLog.e(BACKUP_TAG, "restoreBackup :: Input stream unavailable")
                 AppToast.showError(messageRes = R.string.backup_error_invalid_format)
-                errorMessageRes = R.string.backup_error_invalid_format
                 isWorking = false
                 return@launch
             }
@@ -2558,22 +2528,18 @@ fun BackupRestoreSheet(
                         onClick = {
                             val password = createPasswordState.text.toString()
                             val confirm = confirmPasswordState.text.toString()
-                            errorMessageRes = null
                             when {
                                 password.isBlank() -> {
-                                    errorMessageRes = R.string.backup_error_empty_password
                                     AppToast.showError(messageRes = R.string.backup_error_empty_password)
                                 }
                                 password.length < FinVaultBackupManager.MIN_PASSWORD_LENGTH -> {
-                                    errorMessageRes = R.string.backup_error_short_password
                                     AppToast.showError(messageRes = R.string.backup_error_short_password)
                                 }
                                 password != confirm -> {
-                                    errorMessageRes = R.string.backup_error_password_mismatch
                                     AppToast.showError(messageRes = R.string.backup_error_password_mismatch)
                                 }
                                 else ->
-                                    createLauncher.launch("finvault-backup-$dateStamp.swbackup")
+                                    createLauncher.launch("FinVault-backup-$dateStamp.backup")
                             }
                         },
                         enabled = !isWorking,
@@ -2604,9 +2570,7 @@ fun BackupRestoreSheet(
                     )
                     FilledTonalButton(
                         onClick = {
-                            errorMessageRes = null
                             if (restorePasswordState.text.toString().isBlank()) {
-                                errorMessageRes = R.string.backup_error_empty_password
                                 AppToast.showError(messageRes = R.string.backup_error_empty_password)
                             } else {
                                 restoreLauncher.launch(arrayOf("*/*"))
@@ -3094,7 +3058,7 @@ fun ExportDataSheet(
                 countText = stringResource(R.string.export_count_entries, entryCount),
                 enabled = !isExporting && entryCount > 0,
                 emptyMessage = if (entryCount == 0) stringResource(R.string.export_no_entries) else null,
-                onExport = { entriesCsvLauncher.launch("finvault-entries-$dateStamp.csv") },
+                onExport = { entriesCsvLauncher.launch("FinVault-entries-$dateStamp.csv") },
             )
 
             ExportActionCard(
@@ -3103,7 +3067,7 @@ fun ExportDataSheet(
                 countText = stringResource(R.string.export_count_emis, emiCount),
                 enabled = !isExporting && emiCount > 0,
                 emptyMessage = if (emiCount == 0) stringResource(R.string.export_no_emis) else null,
-                onExport = { emiCsvLauncher.launch("finvault-emis-$dateStamp.csv") },
+                onExport = { emiCsvLauncher.launch("FinVault-emis-$dateStamp.csv") },
             )
 
             ExportActionCard(
@@ -3112,7 +3076,7 @@ fun ExportDataSheet(
                 countText = "${stringResource(R.string.export_count_entries, entryCount)} · ${stringResource(R.string.export_count_emis, emiCount)}",
                 enabled = !isExporting && (entryCount > 0 || emiCount > 0),
                 emptyMessage = null,
-                onExport = { pdfLauncher.launch("finvault-report-$dateStamp.pdf") },
+                onExport = { pdfLauncher.launch("FinVault-report-$dateStamp.pdf") },
             )
         }
 

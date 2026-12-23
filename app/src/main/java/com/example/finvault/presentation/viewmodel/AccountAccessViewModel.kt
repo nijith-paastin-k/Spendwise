@@ -1011,7 +1011,7 @@ class AccountAccessViewModel @Inject constructor(
                         isBusy = false,
                         mode = AccountAccessMode.LOGIN,
                         selectedCountry = prefilledCountry ?: it.selectedCountry,
-                        fields = if (prefilledFields.isNotEmpty()) prefilledFields else it.fields,
+                        fields = prefilledFields.ifEmpty { it.fields },
                         selectedLoginMethod = prefilledMethod ?: it.selectedLoginMethod,
                         passwordReset = PasswordResetUiState(),
                         error = null,
