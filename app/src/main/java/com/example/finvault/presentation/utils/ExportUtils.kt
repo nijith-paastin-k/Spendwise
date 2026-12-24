@@ -303,18 +303,18 @@ class FinVaultPdfReportWriter @Inject constructor() {
                 y += 6f
                 canvas.drawLine(MARGIN_LEFT, y, PAGE_WIDTH - MARGIN_RIGHT, y, linePaint)
                 y += 14f
-                for (plan in plans) {
+                for ([_, name, lender, monthlyAmount, totalInstallments, paidInstallments] in plans) {
                     ensureSpace(ROW_HEIGHT)
-                    canvas.drawText(plan.name.take(20), COL_DATE, y, bodyPaint)
-                    canvas.drawText(plan.lender.take(28), COL_DESC, y, bodyPaint)
+                    canvas.drawText(name.take(20), COL_DATE, y, bodyPaint)
+                    canvas.drawText(lender.take(28), COL_DESC, y, bodyPaint)
                     canvas.drawText(
-                        "${plan.paidInstallments}/${plan.totalInstallments}",
+                        "$paidInstallments/$totalInstallments",
                         COL_CATEGORY,
                         y,
                         mutedPaint,
                     )
                     canvas.drawText(
-                        CurrencyFormatter.format(plan.monthlyAmount, currencyPreferences),
+                        CurrencyFormatter.format(monthlyAmount, currencyPreferences),
                         COL_AMOUNT,
                         y,
                         debitPaint,

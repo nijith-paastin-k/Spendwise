@@ -285,7 +285,7 @@ class GoogleDriveWorkbookRepository @Inject constructor() : GoogleDriveRepositor
                 accept = "*/*"
             )
             if (looksLikeHtmlPage(bytes)) {
-                AppLog.w(TAG, "importFromSheetUrl :: Received HTML instead of spreadsheet; sheet is likely private")
+                AppLog.e(TAG, "importFromSheetUrl :: Received HTML instead of spreadsheet; sheet is likely private")
                 throw WorkbookImportException(WorkbookImportFailure.DRIVE_ACCESS_DENIED)
             }
             parseWorkbookBytes(bytes)
@@ -297,7 +297,7 @@ class GoogleDriveWorkbookRepository @Inject constructor() : GoogleDriveRepositor
         }
         return try {
             ByteArrayInputStream(bytes).use(XlsxWorkbookParser::parse).also { transactions ->
-                AppLog.d(TAG, "parseWorkbookBytes :: Parsed ${transactions.size} transactions from Google Drive")
+                AppLog.e(TAG, "parseWorkbookBytes :: Parsed ${transactions.size} transactions from Google Drive")
                 if (transactions.isEmpty()) {
                     throw WorkbookImportException(WorkbookImportFailure.NO_TRANSACTIONS)
                 }
@@ -366,12 +366,12 @@ class GoogleDriveWorkbookRepository @Inject constructor() : GoogleDriveRepositor
             if (statusCode == HttpURLConnection.HTTP_UNAUTHORIZED ||
                 statusCode == HttpURLConnection.HTTP_FORBIDDEN
             ) {
-                AppLog.w(TAG, "executeGet :: Drive request denied ($statusCode)")
+                AppLog.e(TAG, "executeGet :: Drive request denied ($statusCode)")
                 throw WorkbookImportException(WorkbookImportFailure.DRIVE_ACCESS_DENIED)
             }
 
             if (statusCode !in 200..299) {
-                AppLog.w(TAG, "executeGet :: Drive request failed ($statusCode)")
+                AppLog.e(TAG, "executeGet :: Drive request failed ($statusCode)")
                 throw WorkbookImportException(WorkbookImportFailure.FILE_UNAVAILABLE)
             }
 

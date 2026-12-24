@@ -104,6 +104,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -121,7 +122,6 @@ import androidx.annotation.StringRes
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -251,9 +251,7 @@ private const val ACCOUNT_ACCESS_ROUTE = "account-access"
 private const val NOTIFICATIONS_ROUTE = "notifications"
 private const val DOCUMENT_VAULT_ROUTE = "document-vault"
 private const val SPLASH_TAG = "finvault-splash"
-@Suppress("SpellCheckingInspection")
 private const val NAV_RAIL_TAG = "finvault-nav-rail"
-@Suppress("SpellCheckingInspection")
 private const val DRAWER_TAG = "finvault-drawer"
 
 @Composable
@@ -395,25 +393,26 @@ private fun FinVaultAuthGate(
     onResetTokenConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val accountViewModel: AccountAccessViewModel = hiltViewModel(key = "auth-gate")
     LaunchedEffect(accountViewModel) {
         accountViewModel.observeSession()
     }
-    LaunchedEffect(accountViewModel, context) {
+    LaunchedEffect(accountViewModel, context, resources) {
         accountViewModel.effects.collect { effect ->
             when (effect) {
                 is AccountAccessEffect.ShowDevOtpNotification -> {
                     FinVaultSystemNotifier.postDevPasswordResetNotification(
                         context = context,
-                        title = context.getString(R.string.auth_dev_otp_notification_title),
-                        body = context.getString(R.string.auth_dev_otp_notification_body, effect.code)
+                        title = resources.getString(R.string.auth_dev_otp_notification_title),
+                        body = resources.getString(R.string.auth_dev_otp_notification_body, effect.code)
                     )
                 }
                 is AccountAccessEffect.ShowDevResetLinkNotification -> {
                     FinVaultSystemNotifier.postDevPasswordResetNotification(
                         context = context,
-                        title = context.getString(R.string.auth_dev_link_notification_title),
-                        body = context.getString(R.string.auth_dev_link_notification_body),
+                        title = resources.getString(R.string.auth_dev_link_notification_title),
+                        body = resources.getString(R.string.auth_dev_link_notification_body),
                         deepLink = effect.deepLink
                     )
                 }
@@ -543,7 +542,6 @@ private fun FinVaultScaffold(
                 isAccountRoute = currentRoute == ACCOUNT_ACCESS_ROUTE,
                 isNotificationsRoute = currentRoute == NOTIFICATIONS_ROUTE,
                 isVaultRoute = currentRoute == DOCUMENT_VAULT_ROUTE,
-                currencySymbol = uiState.currencyPreferences.currency.symbol,
                 currencyBadge = "${uiState.currencyPreferences.currency.code} ${uiState.currencyPreferences.currency.symbol}",
                 onNavigate = { destination ->
                     coroutineScope.launch { drawerState.close() }
@@ -706,7 +704,6 @@ private fun FinVaultDrawerSheet(
     isAccountRoute: Boolean,
     isNotificationsRoute: Boolean,
     isVaultRoute: Boolean,
-    currencySymbol: String,
     currencyBadge: String,
     onNavigate: (FinVaultDestination) -> Unit,
     onOpenVault: () -> Unit,
@@ -757,7 +754,7 @@ private fun FinVaultDrawerSheet(
             )
             .testTag(DRAWER_TAG),
         drawerContainerColor = MaterialTheme.colorScheme.surface.copy(
-            alpha = if (isDark) FinVaultGlassDefaults.drawerDarkAlpha else FinVaultGlassDefaults.drawerLightAlpha
+            alpha = if (isDark) FinVaultGlassDefaults.DRAWER_DARK_ALPHA else FinVaultGlassDefaults.DRAWER_LIGHT_ALPHA
         ),
         drawerContentColor = MaterialTheme.colorScheme.onSurface
     ) {
@@ -1535,7 +1532,7 @@ private fun FinVaultBottomNavigation(
                 )
                 Box(
                     modifier = Modifier
-                        .offset(x = pillOffset)
+                        .offset { IntOffset(x = pillOffset.roundToPx(), y = 0) }
                         .width(tabWidth)
                         .height(58.dp)
                         .padding(horizontal = 2.dp)
@@ -1883,7 +1880,6 @@ object FinVaultDimensions {
     val xsDot = 8.dp
     val radioDot = 9.dp
     val iconXxs = 14.dp
-    val iconXs = 15.dp
     val iconSm = 16.dp
     val iconMd = 18.dp
     val iconLg = 19.dp
@@ -1895,7 +1891,6 @@ object FinVaultDimensions {
     val splashLogo = 76.dp
     val touchTarget = 48.dp
     val chipHeight = 38.dp
-    val providerChipHeight = 42.dp
     val segmentedItemHeight = 44.dp
     val radioCardMinHeight = 46.dp
     val buttonHeight = 48.dp
@@ -1945,37 +1940,33 @@ object FinVaultShapes {
 }
 
 object FinVaultGlassDefaults {
-    const val darkBackgroundLuminanceThreshold = 0.5f
-    const val cardDarkTopAlpha = 0.68f
-    const val cardDarkBottomAlpha = 0.44f
-    const val cardLightTopAlpha = 0.84f
-    const val cardLightBottomAlpha = 0.64f
-    const val borderDarkHighlightAlpha = 0.24f
-    const val borderDarkMidAlpha = 0.10f
-    const val borderDarkEdgeAlpha = 0.04f
-    const val borderLightHighlightAlpha = 0.88f
-    const val borderLightMidAlpha = 0.34f
-    const val borderLightEdgeAlpha = 0.12f
-    const val sheenDarkAlpha = 0.08f
-    const val sheenLightAlpha = 0.28f
-    const val dockDarkTopAlpha = 0.78f
-    const val dockDarkBottomAlpha = 0.60f
-    const val dockLightTopAlpha = 0.88f
-    const val dockLightBottomAlpha = 0.74f
-    const val drawerDarkAlpha = 0.90f
-    const val drawerLightAlpha = 0.92f
-    const val bannerDarkAlpha = 0.56f
-    const val bannerLightAlpha = 0.68f
-    const val heroDarkTopAlpha = 0.88f
-    const val heroDarkBottomAlpha = 0.64f
-    const val heroLightTopAlpha = 0.96f
-    const val heroLightBottomAlpha = 0.86f
-    const val orbDarkPrimaryAlpha = 0.34f
-    const val orbDarkInfoAlpha = 0.24f
-    const val orbDarkIncomeAlpha = 0.14f
-    const val orbLightPrimaryAlpha = 0.46f
-    const val orbLightInfoAlpha = 0.22f
-    const val orbLightIncomeAlpha = 0.14f
+    const val DARK_BACKGROUND_LUMINANCE_THRESHOLD = 0.5f
+    const val CARD_DARK_TOP_ALPHA = 0.68f
+    const val CARD_DARK_BOTTOM_ALPHA = 0.44f
+    const val CARD_LIGHT_TOP_ALPHA = 0.84f
+    const val CARD_LIGHT_BOTTOM_ALPHA = 0.64f
+    const val BORDER_DARK_HIGHLIGHT_ALPHA = 0.24f
+    const val BORDER_DARK_MID_ALPHA = 0.10f
+    const val BORDER_DARK_EDGE_ALPHA = 0.04f
+    const val BORDER_LIGHT_HIGHLIGHT_ALPHA = 0.88f
+    const val BORDER_LIGHT_MID_ALPHA = 0.34f
+    const val BORDER_LIGHT_EDGE_ALPHA = 0.12f
+    const val SHEEN_DARK_ALPHA = 0.08f
+    const val SHEEN_LIGHT_ALPHA = 0.28f
+    const val DRAWER_DARK_ALPHA = 0.90f
+    const val DRAWER_LIGHT_ALPHA = 0.92f
+    const val BANNER_DARK_ALPHA = 0.56f
+    const val BANNER_LIGHT_ALPHA = 0.68f
+    const val HERO_DARK_TOP_ALPHA = 0.88f
+    const val HERO_DARK_BOTTOM_ALPHA = 0.64f
+    const val HERO_LIGHT_TOP_ALPHA = 0.96f
+    const val HERO_LIGHT_BOTTOM_ALPHA = 0.86f
+    const val ORB_DARK_PRIMARY_ALPHA = 0.34f
+    const val ORB_DARK_INFO_ALPHA = 0.24f
+    const val ORB_DARK_INCOME_ALPHA = 0.14f
+    const val ORB_LIGHT_PRIMARY_ALPHA = 0.46f
+    const val ORB_LIGHT_INFO_ALPHA = 0.22f
+    const val ORB_LIGHT_INCOME_ALPHA = 0.14f
 }
 
 object FinVaultGlyphs {
@@ -2306,14 +2297,14 @@ fun VisibilityGlyph(
         drawCircle(
             color = tint,
             radius = 3f * scale,
-            center = androidx.compose.ui.geometry.Offset(12f * scale, 12f * scale),
+            center = Offset(12f * scale, 12f * scale),
             style = Stroke(width = FinVaultDimensions.eyeStroke.toPx())
         )
         if (!visible) {
             drawLine(
                 color = tint,
-                start = androidx.compose.ui.geometry.Offset(4f * scale, 20f * scale),
-                end = androidx.compose.ui.geometry.Offset(20f * scale, 4f * scale),
+                start = Offset(4f * scale, 20f * scale),
+                end = Offset(20f * scale, 4f * scale),
                 strokeWidth = FinVaultDimensions.eyeStroke.toPx(),
                 cap = StrokeCap.Round
             )
@@ -2323,7 +2314,7 @@ fun VisibilityGlyph(
 
 @Composable
 fun isFinVaultDarkSurface(): Boolean =
-    MaterialTheme.colorScheme.background.luminance() < FinVaultGlassDefaults.darkBackgroundLuminanceThreshold
+    MaterialTheme.colorScheme.background.luminance() < FinVaultGlassDefaults.DARK_BACKGROUND_LUMINANCE_THRESHOLD
 
 @Composable
 fun finvaultGlassBorder(
@@ -2331,20 +2322,20 @@ fun finvaultGlassBorder(
     accentColor: Color? = null
 ): Brush {
     val highlight = if (isDark) {
-        Color.White.copy(alpha = FinVaultGlassDefaults.borderDarkHighlightAlpha)
+        Color.White.copy(alpha = FinVaultGlassDefaults.BORDER_DARK_HIGHLIGHT_ALPHA)
     } else {
-        Color.White.copy(alpha = FinVaultGlassDefaults.borderLightHighlightAlpha)
+        Color.White.copy(alpha = FinVaultGlassDefaults.BORDER_LIGHT_HIGHLIGHT_ALPHA)
     }
     val mid = accentColor?.copy(alpha = if (isDark) 0.28f else 0.24f)
         ?: if (isDark) {
-            MaterialTheme.colorScheme.primary.copy(alpha = FinVaultGlassDefaults.borderDarkMidAlpha)
+            MaterialTheme.colorScheme.primary.copy(alpha = FinVaultGlassDefaults.BORDER_DARK_MID_ALPHA)
         } else {
-            MaterialTheme.colorScheme.outline.copy(alpha = FinVaultGlassDefaults.borderLightMidAlpha)
+            MaterialTheme.colorScheme.outline.copy(alpha = FinVaultGlassDefaults.BORDER_LIGHT_MID_ALPHA)
         }
     val edge = if (isDark) {
-        Color.White.copy(alpha = FinVaultGlassDefaults.borderDarkEdgeAlpha)
+        Color.White.copy(alpha = FinVaultGlassDefaults.BORDER_DARK_EDGE_ALPHA)
     } else {
-        MaterialTheme.colorScheme.primary.copy(alpha = FinVaultGlassDefaults.borderLightEdgeAlpha)
+        MaterialTheme.colorScheme.primary.copy(alpha = FinVaultGlassDefaults.BORDER_LIGHT_EDGE_ALPHA)
     }
     return Brush.linearGradient(
         colorStops = arrayOf(
@@ -2358,8 +2349,8 @@ fun finvaultGlassBorder(
 @Composable
 fun finvaultGlassSurfaceBrush(
     isDark: Boolean = isFinVaultDarkSurface(),
-    topAlpha: Float = if (isDark) FinVaultGlassDefaults.cardDarkTopAlpha else FinVaultGlassDefaults.cardLightTopAlpha,
-    bottomAlpha: Float = if (isDark) FinVaultGlassDefaults.cardDarkBottomAlpha else FinVaultGlassDefaults.cardLightBottomAlpha,
+    topAlpha: Float = if (isDark) FinVaultGlassDefaults.CARD_DARK_TOP_ALPHA else FinVaultGlassDefaults.CARD_LIGHT_TOP_ALPHA,
+    bottomAlpha: Float = if (isDark) FinVaultGlassDefaults.CARD_DARK_BOTTOM_ALPHA else FinVaultGlassDefaults.CARD_LIGHT_BOTTOM_ALPHA,
     tint: Color = MaterialTheme.colorScheme.surface
 ): Brush {
     val top = if (isDark) {
@@ -2374,7 +2365,7 @@ fun finvaultGlassSurfaceBrush(
 @Composable
 fun finvaultGlassSheen(isDark: Boolean = isFinVaultDarkSurface()): Brush {
     val sheenColor = Color.White.copy(
-        alpha = if (isDark) FinVaultGlassDefaults.sheenDarkAlpha else FinVaultGlassDefaults.sheenLightAlpha
+        alpha = if (isDark) FinVaultGlassDefaults.SHEEN_DARK_ALPHA else FinVaultGlassDefaults.SHEEN_LIGHT_ALPHA
     )
     return Brush.linearGradient(
         colorStops = arrayOf(
@@ -2395,17 +2386,17 @@ fun FinVaultLiquidBackdrop(
     val primaryOrb = colorResource(
         if (isDark) R.color.brand_container_dark else R.color.brand_container_light
     ).copy(
-        alpha = if (isDark) FinVaultGlassDefaults.orbDarkPrimaryAlpha else FinVaultGlassDefaults.orbLightPrimaryAlpha
+        alpha = if (isDark) FinVaultGlassDefaults.ORB_DARK_PRIMARY_ALPHA else FinVaultGlassDefaults.ORB_LIGHT_PRIMARY_ALPHA
     )
     val infoOrb = colorResource(
         if (isDark) R.color.information_dark else R.color.information_light
     ).copy(
-        alpha = if (isDark) FinVaultGlassDefaults.orbDarkInfoAlpha else FinVaultGlassDefaults.orbLightInfoAlpha
+        alpha = if (isDark) FinVaultGlassDefaults.ORB_DARK_INFO_ALPHA else FinVaultGlassDefaults.ORB_LIGHT_INFO_ALPHA
     )
     val incomeOrb = colorResource(
         if (isDark) R.color.income_dark else R.color.income_light
     ).copy(
-        alpha = if (isDark) FinVaultGlassDefaults.orbDarkIncomeAlpha else FinVaultGlassDefaults.orbLightIncomeAlpha
+        alpha = if (isDark) FinVaultGlassDefaults.ORB_DARK_INCOME_ALPHA else FinVaultGlassDefaults.ORB_LIGHT_INCOME_ALPHA
     )
     val secondaryOrb = colorResource(
         if (isDark) R.color.brand_dark else R.color.brand_container_light
@@ -2636,7 +2627,7 @@ fun InfoBanner(
             .clip(CircleShape)
             .background(
                 MaterialTheme.colorScheme.surface.copy(
-                    alpha = if (isDark) FinVaultGlassDefaults.bannerDarkAlpha else FinVaultGlassDefaults.bannerLightAlpha
+                    alpha = if (isDark) FinVaultGlassDefaults.BANNER_DARK_ALPHA else FinVaultGlassDefaults.BANNER_LIGHT_ALPHA
                 )
             )
             .background(finvaultGlassSheen(isDark = isDark))
@@ -2775,7 +2766,6 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TransactionRow(
     transaction: DisplayTransaction,
@@ -3396,7 +3386,7 @@ fun AppLockOverlay(
     }
 }
 
-fun canUseStrongBiometric(context: android.content.Context): Boolean {
+fun canUseStrongBiometric(context: Context): Boolean {
     val manager = BiometricManager.from(context)
     val result = manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
     return result == BiometricManager.BIOMETRIC_SUCCESS
@@ -3432,21 +3422,21 @@ object FinVaultToastDefaults {
     val infoDuration = 3_000.milliseconds
     val warningDuration = 3_500.milliseconds
     val errorDuration = 4_000.milliseconds
-    const val maxLines = 3
-    const val borderAlpha = 0.45f
-    const val dismissIconAlpha = 0.7f
-    const val infoDarkContainerAlpha = 0.22f
-    const val infoLightContainerAlpha = 0.16f
-    const val warningDarkContainerAlpha = 0.22f
-    const val warningLightContainerAlpha = 0.16f
-    const val darkBackgroundLuminanceThreshold = 0.5f
-    const val glassSurfaceDarkAlpha = 0.80f
-    const val glassSurfaceLightAlpha = 0.86f
-    const val successTestTag = "app-toast-success"
-    const val infoTestTag = "app-toast-info"
-    const val warningTestTag = "app-toast-warning"
-    const val errorTestTag = "app-toast-error"
-    const val bottomOffsetAnimationLabel = "toast-bottom-offset"
+    const val MAX_LINES = 3
+    const val BORDER_ALPHA = 0.45f
+    const val DISMISS_ICON_ALPHA = 0.7f
+    const val INFO_DARK_CONTAINER_ALPHA = 0.22f
+    const val INFO_LIGHT_CONTAINER_ALPHA = 0.16f
+    const val WARNING_DARK_CONTAINER_ALPHA = 0.22f
+    const val WARNING_LIGHT_CONTAINER_ALPHA = 0.16f
+    const val DARK_BACKGROUND_LUMINANCE_THRESHOLD = 0.5f
+    const val GLASS_SURFACE_DARK_ALPHA = 0.80f
+    const val GLASS_SURFACE_LIGHT_ALPHA = 0.86f
+    const val SUCCESS_TEST_TAG = "app-toast-success"
+    const val INFO_TEST_TAG = "app-toast-info"
+    const val WARNING_TEST_TAG = "app-toast-warning"
+    const val ERROR_TEST_TAG = "app-toast-error"
+    const val BOTTOM_OFFSET_ANIMATION_LABEL = "toast-bottom-offset"
 }
 
 enum class AppToastType {
@@ -3523,12 +3513,12 @@ fun FinVaultToastHost(
 ) {
     val resources = LocalResources.current
     val isDark = MaterialTheme.colorScheme.background.luminance() <
-        FinVaultToastDefaults.darkBackgroundLuminanceThreshold
+        FinVaultToastDefaults.DARK_BACKGROUND_LUMINANCE_THRESHOLD
     val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     var activeToast by remember { mutableStateOf<Pair<AppToastMessage, String>?>(null) }
     val animatedBottomOffset by animateDpAsState(
         targetValue = if (isImeVisible) 0.dp else bottomOffset,
-        label = FinVaultToastDefaults.bottomOffsetAnimationLabel
+        label = FinVaultToastDefaults.BOTTOM_OFFSET_ANIMATION_LABEL
     )
 
     LaunchedEffect(Unit) {
@@ -3581,9 +3571,9 @@ fun FinVaultToastHost(
                 val text = current.second
                 val style = rememberToastStyle(event.type)
                 val glassAlpha = if (isDark) {
-                    FinVaultToastDefaults.glassSurfaceDarkAlpha
+                    FinVaultToastDefaults.GLASS_SURFACE_DARK_ALPHA
                 } else {
-                    FinVaultToastDefaults.glassSurfaceLightAlpha
+                    FinVaultToastDefaults.GLASS_SURFACE_LIGHT_ALPHA
                 }
 
                 Box(
@@ -3619,7 +3609,7 @@ fun FinVaultToastHost(
                                 .background(style.accentColor.copy(alpha = 0.18f))
                                 .border(
                                     FinVaultDimensions.hairline,
-                                    style.accentColor.copy(alpha = FinVaultToastDefaults.borderAlpha),
+                                    style.accentColor.copy(alpha = FinVaultToastDefaults.BORDER_ALPHA),
                                     CircleShape
                                 ),
                             contentAlignment = Alignment.Center
@@ -3637,14 +3627,14 @@ fun FinVaultToastHost(
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FinVaultFontWeights.medium,
                             color = style.contentColor,
-                            maxLines = FinVaultToastDefaults.maxLines,
+                            maxLines = FinVaultToastDefaults.MAX_LINES,
                             overflow = TextOverflow.Ellipsis
                         )
                         Icon(
                             imageVector = Icons.Filled.Close,
                             contentDescription = stringResource(R.string.toast_dismiss_accessibility),
                             tint = style.contentColor.copy(
-                                alpha = FinVaultToastDefaults.dismissIconAlpha
+                                alpha = FinVaultToastDefaults.DISMISS_ICON_ALPHA
                             ),
                             modifier = Modifier.size(FinVaultDimensions.iconSm)
                         )
@@ -3658,7 +3648,7 @@ fun FinVaultToastHost(
 @Composable
 private fun rememberToastStyle(type: AppToastType): ToastStyle {
     val isDark = MaterialTheme.colorScheme.background.luminance() <
-        FinVaultToastDefaults.darkBackgroundLuminanceThreshold
+        FinVaultToastDefaults.DARK_BACKGROUND_LUMINANCE_THRESHOLD
     val surface = MaterialTheme.colorScheme.surface
     val onSurface = MaterialTheme.colorScheme.onSurface
     return when (type) {
@@ -3667,23 +3657,23 @@ private fun rememberToastStyle(type: AppToastType): ToastStyle {
             contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
             accentColor = MaterialTheme.colorScheme.tertiary,
             icon = Icons.Filled.CheckCircle,
-            testTag = FinVaultToastDefaults.successTestTag
+            testTag = FinVaultToastDefaults.SUCCESS_TEST_TAG
         )
         AppToastType.INFO -> {
             val accent = colorResource(
                 if (isDark) R.color.information_dark else R.color.information_light
             )
             val alpha = if (isDark) {
-                FinVaultToastDefaults.infoDarkContainerAlpha
+                FinVaultToastDefaults.INFO_DARK_CONTAINER_ALPHA
             } else {
-                FinVaultToastDefaults.infoLightContainerAlpha
+                FinVaultToastDefaults.INFO_LIGHT_CONTAINER_ALPHA
             }
             ToastStyle(
                 containerColor = accent.copy(alpha = alpha).compositeOver(surface),
                 contentColor = onSurface,
                 accentColor = accent,
                 icon = Icons.Filled.Info,
-                testTag = FinVaultToastDefaults.infoTestTag
+                testTag = FinVaultToastDefaults.INFO_TEST_TAG
             )
         }
         AppToastType.WARNING -> {
@@ -3691,16 +3681,16 @@ private fun rememberToastStyle(type: AppToastType): ToastStyle {
                 if (isDark) R.color.warning_dark else R.color.warning_light
             )
             val alpha = if (isDark) {
-                FinVaultToastDefaults.warningDarkContainerAlpha
+                FinVaultToastDefaults.WARNING_DARK_CONTAINER_ALPHA
             } else {
-                FinVaultToastDefaults.warningLightContainerAlpha
+                FinVaultToastDefaults.WARNING_LIGHT_CONTAINER_ALPHA
             }
             ToastStyle(
                 containerColor = accent.copy(alpha = alpha).compositeOver(surface),
                 contentColor = onSurface,
                 accentColor = accent,
                 icon = Icons.Filled.Warning,
-                testTag = FinVaultToastDefaults.warningTestTag
+                testTag = FinVaultToastDefaults.WARNING_TEST_TAG
             )
         }
         AppToastType.ERROR -> ToastStyle(
@@ -3708,7 +3698,7 @@ private fun rememberToastStyle(type: AppToastType): ToastStyle {
             contentColor = MaterialTheme.colorScheme.onErrorContainer,
             accentColor = MaterialTheme.colorScheme.error,
             icon = FinVaultGlyphs.errorCircle,
-            testTag = FinVaultToastDefaults.errorTestTag
+            testTag = FinVaultToastDefaults.ERROR_TEST_TAG
         )
     }
 }

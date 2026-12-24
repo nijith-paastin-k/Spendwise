@@ -128,7 +128,7 @@ fun EntriesScreen(
         contract = ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
         val data = result.data
-        AppLog.d(TAG, "EntriesScreen :: Auth launcher resultCode=${result.resultCode}, hasData=${data != null}")
+        AppLog.e(TAG, "EntriesScreen :: Auth launcher resultCode=${result.resultCode}, hasData=${data != null}")
         if (data == null) {
             onIntent(EntriesIntent.DriveAuthCancelled)
             return@rememberLauncherForActivityResult
@@ -137,7 +137,7 @@ fun EntriesScreen(
             val authResult = Identity.getAuthorizationClient(context)
                 .getAuthorizationResultFromIntent(data)
             val token = authResult.accessToken
-            AppLog.d(TAG, "EntriesScreen :: Auth result received, hasToken=${!token.isNullOrBlank()}, hasResolution=${authResult.hasResolution()}")
+            AppLog.e(TAG, "EntriesScreen :: Auth result received, hasToken=${!token.isNullOrBlank()}, hasResolution=${authResult.hasResolution()}")
             if (!token.isNullOrBlank()) {
                 onIntent(EntriesIntent.DriveAuthorized(token))
             } else {
@@ -156,7 +156,7 @@ fun EntriesScreen(
         Identity.getAuthorizationClient(context)
             .authorize(request)
             .addOnSuccessListener { result ->
-                AppLog.d(TAG, "startGoogleDriveAuth :: authorize() succeeded, hasResolution=${result.hasResolution()}, hasToken=${!result.accessToken.isNullOrBlank()}")
+                AppLog.e(TAG, "startGoogleDriveAuth :: authorize() succeeded, hasResolution=${result.hasResolution()}, hasToken=${!result.accessToken.isNullOrBlank()}")
                 if (result.hasResolution()) {
                     val pendingIntent = result.pendingIntent
                     if (pendingIntent != null) {

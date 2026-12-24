@@ -35,6 +35,7 @@ import com.example.finvault.presentation.utils.WorkbookFormatException
 import com.example.finvault.presentation.utils.XlsxWorkbookParser
 import com.example.finvault.domain.model.AuthRepository
 import com.example.finvault.domain.model.EmiRepository
+import com.example.finvault.domain.model.EmiScheduleDetails
 import com.example.finvault.domain.model.EmiScheduleDocument
 import com.example.finvault.domain.model.EmiScheduleDocumentRepository
 import com.example.finvault.domain.model.EmiScheduleImportException
@@ -210,14 +211,14 @@ class LocalEmiScheduleDocumentRepository @Inject constructor(
             }
             ImportedEmiSchedule(
                 document = document,
-                details = details ?: com.example.finvault.domain.model.EmiScheduleDetails(),
+                details = details ?: EmiScheduleDetails(),
                 detailsRecognized = details != null,
             )
         }
 
     override suspend fun parseSavedDocument(
         document: EmiScheduleDocument,
-    ): com.example.finvault.domain.model.EmiScheduleDetails? = withContext(Dispatchers.IO) {
+    ): EmiScheduleDetails? = withContext(Dispatchers.IO) {
         val localFile = File(documentsDirectory, "${document.id}.pdf")
         try {
             val canonicalDir = documentsDirectory.canonicalFile
@@ -1445,18 +1446,18 @@ class XlsxWorkbookImportRepository @Inject constructor(
 
     override suspend fun importWorkbook(uri: String): List<ImportedTransaction> =
         withContext(Dispatchers.IO) {
-            AppLog.d(TAG, "importWorkbook :: Importing workbook")
+            AppLog.e(TAG, "importWorkbook :: Importing workbook")
             val parsedUri = uri.toUri()
             val bytes = openWorkbookStream(parsedUri).use(InputStream::readBytes)
 
             try {
                 val transactions = if (PdfTransactionParser.isPdf(bytes)) {
-                    AppLog.d(TAG, "importWorkbook :: Detected PDF document (${bytes.size} bytes)")
+                    AppLog.e(TAG, "importWorkbook :: Detected PDF document (${bytes.size} bytes)")
                     parsePdf(bytes)
                 } else {
                     XlsxWorkbookParser.parse(ByteArrayInputStream(bytes))
                 }
-                AppLog.d(TAG, "importWorkbook :: Parsed ${transactions.size} transactions")
+                AppLog.e(TAG, "importWorkbook :: Parsed ${transactions.size} transactions")
                 if (transactions.isEmpty()) {
                     throw WorkbookImportException(WorkbookImportFailure.NO_TRANSACTIONS)
                 }
@@ -1507,7 +1508,7 @@ class XlsxWorkbookImportRepository @Inject constructor(
         }
 
         if (extractedText.isBlank()) {
-            AppLog.w(TAG, "parsePdf :: PDF contained no extractable text")
+            AppLog.e(TAG, "parsePdf :: PDF contained no extractable text")
             throw WorkbookImportException(WorkbookImportFailure.PDF_NO_TEXT)
         }
         return PdfTransactionParser.parseText(extractedText)
@@ -1516,15 +1517,15 @@ class XlsxWorkbookImportRepository @Inject constructor(
     private fun openWorkbookStream(uri: Uri): InputStream {
         val isVirtual = isVirtualDocument(uri)
         if (isVirtual) {
-            AppLog.d(TAG, "openWorkbookStream :: Document is marked virtual")
+            AppLog.e(TAG, "openWorkbookStream :: Document is marked virtual")
             return openVirtualStream(uri)
         }
 
         return try {
             contentResolver.openInputStream(uri)?.also {
-                AppLog.d(TAG, "openWorkbookStream :: Opened stream via openInputStream")
+                AppLog.e(TAG, "openWorkbookStream :: Opened stream via openInputStream")
             } ?: run {
-                AppLog.w(TAG, "openWorkbookStream :: openInputStream returned null")
+                AppLog.e(TAG, "openWorkbookStream :: openInputStream returned null")
                 throw WorkbookImportException(WorkbookImportFailure.FILE_UNAVAILABLE)
             }
         } catch (exception: Exception) {
@@ -1558,7 +1559,7 @@ class XlsxWorkbookImportRepository @Inject constructor(
                 if (!cursor.moveToFirst()) return@use false
                 val mime = cursor.getString(1)
                 val flags = if (cursor.isNull(2)) 0 else cursor.getInt(2)
-                AppLog.d(TAG, "isVirtualDocument :: Selected document mime=$mime, flags=$flags")
+                AppLog.e(TAG, "isVirtualDocument :: Selected document mime=$mime, flags=$flags")
                 flags and DocumentsContract.Document.FLAG_VIRTUAL_DOCUMENT != 0
             } ?: false
         } catch (exception: Exception) {
@@ -1570,13 +1571,13 @@ class XlsxWorkbookImportRepository @Inject constructor(
         val advertisedTypes = linkedSetOf<String>()
         try {
             contentResolver.getStreamTypes(uri, "*/*")?.let { allTypes ->
-                AppLog.d(TAG, "openVirtualStream :: getStreamTypes(*/*): ${allTypes.joinToString()}")
+                AppLog.e(TAG, "openVirtualStream :: getStreamTypes(*/*): ${allTypes.joinToString()}")
                 advertisedTypes.addAll(allTypes)
             }
             SUPPORTED_EXPORT_MIME_TYPES.forEach { supportedType ->
                 contentResolver.getStreamTypes(uri, supportedType)?.let { matched ->
                     if (matched.isNotEmpty()) {
-                        AppLog.d(TAG, "openVirtualStream :: getStreamTypes($supportedType): ${matched.joinToString()}")
+                        AppLog.e(TAG, "openVirtualStream :: getStreamTypes($supportedType): ${matched.joinToString()}")
                         advertisedTypes.addAll(matched)
                     }
                 }
@@ -1607,10 +1608,10 @@ class XlsxWorkbookImportRepository @Inject constructor(
 
         candidates.forEach { targetType ->
             try {
-                AppLog.d(TAG, "openVirtualStream :: Attempting openTypedAssetFileDescriptor for $targetType")
+                AppLog.e(TAG, "openVirtualStream :: Attempting openTypedAssetFileDescriptor for $targetType")
                 val afd = contentResolver.openTypedAssetFileDescriptor(uri, targetType, null)
                 if (afd != null) {
-                    AppLog.d(TAG, "openVirtualStream :: Opened virtual document as $targetType")
+                    AppLog.e(TAG, "openVirtualStream :: Opened virtual document as $targetType")
                     return afd.createInputStream()
                 }
             } catch (exception: Exception) {
@@ -1618,7 +1619,7 @@ class XlsxWorkbookImportRepository @Inject constructor(
             }
         }
 
-        AppLog.w(TAG, "openVirtualStream :: Unsupported virtual document format (advertised=$advertisedTypes)")
+        AppLog.e(TAG, "openVirtualStream :: Unsupported virtual document format (advertised=$advertisedTypes)")
         throw WorkbookImportException(WorkbookImportFailure.VIRTUAL_FILE_UNSUPPORTED)
     }
 

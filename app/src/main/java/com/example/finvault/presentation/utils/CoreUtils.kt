@@ -84,17 +84,7 @@ object AppLog {
 
     fun d(tag: String, message: String) {
         if (BuildConfig.DEBUG && isAndroidRuntime) {
-            Log.d(tag, message)
-        }
-    }
-
-    fun w(tag: String, message: String, throwable: Throwable? = null) {
-        if (BuildConfig.DEBUG && isAndroidRuntime) {
-            if (throwable != null) {
-                Log.w(tag, message, throwable)
-            } else {
-                Log.w(tag, message)
-            }
+            Log.e(tag, message)
         }
     }
 
@@ -757,7 +747,7 @@ class ExchangeRateRefreshWorker(
                     Result.success()
                 },
                 onFailure = { error ->
-                    AppLog.w(TAG, "doWork :: Failed refreshing exchange rates", error)
+                    AppLog.e(TAG, "doWork :: Failed refreshing exchange rates", error)
                     Result.retry()
                 },
             )
@@ -1476,7 +1466,6 @@ class FinVaultBackupManager @Inject constructor() {
         private const val IV_LENGTH_BYTES = 12
         private const val KEY_BITS = 256
         private const val GCM_TAG_BITS = 128
-        @Suppress("SpellCheckingInspection")
         private const val KEY_DERIVATION_ALGORITHM = "PBKDF2WithHmacSHA256"
         private const val CIPHER_TRANSFORMATION = "AES/GCM/NoPadding"
     }

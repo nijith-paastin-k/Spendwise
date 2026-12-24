@@ -37,9 +37,6 @@ data class BudgetPreferences(
     fun withOverallBudget(limit: BigDecimal?): BudgetPreferences =
         copy(monthlyOverallBudget = limit?.takeIf { it > BigDecimal.ZERO })
 
-    fun withCycleStartDay(day: Int): BudgetPreferences =
-        copy(cycleStartDay = day.coerceIn(MIN_CYCLE_DAY, MAX_CYCLE_DAY))
-
     fun withCategoryBudget(category: String, limit: BigDecimal?): BudgetPreferences {
         val trimmed = category.trim()
         if (trimmed.isEmpty()) return this

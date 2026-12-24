@@ -513,13 +513,13 @@ private fun BalanceCard(
     )
     val gradientColors = if (isDark) {
         listOf(
-            colorResource(R.color.brand_container_dark).copy(alpha = FinVaultGlassDefaults.heroDarkTopAlpha),
-            colorResource(R.color.surface_variant_dark).copy(alpha = FinVaultGlassDefaults.heroDarkBottomAlpha)
+            colorResource(R.color.brand_container_dark).copy(alpha = FinVaultGlassDefaults.HERO_DARK_TOP_ALPHA),
+            colorResource(R.color.surface_variant_dark).copy(alpha = FinVaultGlassDefaults.HERO_DARK_BOTTOM_ALPHA)
         )
     } else {
         listOf(
-            colorResource(R.color.brand_light).copy(alpha = FinVaultGlassDefaults.heroLightTopAlpha),
-            colorResource(R.color.information_light).copy(alpha = FinVaultGlassDefaults.heroLightBottomAlpha)
+            colorResource(R.color.brand_light).copy(alpha = FinVaultGlassDefaults.HERO_LIGHT_TOP_ALPHA),
+            colorResource(R.color.information_light).copy(alpha = FinVaultGlassDefaults.HERO_LIGHT_BOTTOM_ALPHA)
         )
     }
     val heroContent = if (isDark) {

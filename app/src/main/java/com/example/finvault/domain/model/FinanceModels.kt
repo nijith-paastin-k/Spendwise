@@ -201,6 +201,9 @@ data class VaultDocument(
 )
 
 object VaultDocumentFormatter {
+    private const val GROUP_SIZE = 4
+    private const val VISIBLE_SUFFIX = 4
+
     fun formatNumber(
         type: VaultDocumentType,
         rawNumber: String,
@@ -211,9 +214,7 @@ object VaultDocumentFormatter {
         return when (type) {
             VaultDocumentType.AADHAAR -> formatGrouped(
                 digitsOnly = trimmed.filter(Char::isDigit).ifEmpty { trimmed.filterNot(Char::isWhitespace) },
-                groupSize = 4,
                 maskChar = 'X',
-                visibleSuffix = 4,
                 revealed = revealed,
             )
             VaultDocumentType.PAN -> {
@@ -227,9 +228,7 @@ object VaultDocumentFormatter {
             VaultDocumentType.CREDIT_CARD,
             VaultDocumentType.DEBIT_CARD -> formatGrouped(
                 digitsOnly = trimmed.filter(Char::isDigit).ifEmpty { trimmed.filterNot(Char::isWhitespace) },
-                groupSize = 4,
                 maskChar = '•',
-                visibleSuffix = 4,
                 revealed = revealed,
             )
             VaultDocumentType.BANK_ACCOUNT -> {
@@ -261,18 +260,16 @@ object VaultDocumentFormatter {
 
     private fun formatGrouped(
         digitsOnly: String,
-        groupSize: Int,
         maskChar: Char,
-        visibleSuffix: Int,
         revealed: Boolean,
     ): String {
-        val masked = if (revealed || digitsOnly.length <= visibleSuffix) {
+        val masked = if (revealed || digitsOnly.length <= VISIBLE_SUFFIX) {
             digitsOnly
         } else {
-            maskChar.toString().repeat(digitsOnly.length - visibleSuffix) +
-                digitsOnly.takeLast(visibleSuffix)
+            maskChar.toString().repeat(digitsOnly.length - VISIBLE_SUFFIX) +
+                digitsOnly.takeLast(VISIBLE_SUFFIX)
         }
-        return masked.chunked(groupSize).joinToString(" ")
+        return masked.chunked(GROUP_SIZE).joinToString(" ")
     }
 
     private fun maskGeneric(value: String, visibleSuffix: Int): String {

@@ -92,7 +92,7 @@ class RepaymentSchedulePdfParser @Inject constructor(
                     val streamDetails = EmiScheduleTextParser.parse(streamOrderText)
                     mergeMissingFields(sortedDetails, streamDetails)
                 }
-                AppLog.d(
+                AppLog.e(
                     TAG,
                     "parse :: PDF text extracted: pages=$pages encrypted=$encrypted textLen=${sortedText.length} matched=${combinedTextDetails.matchedFieldSummary()} canSkipOcr=${combinedTextDetails.canSkipOcr()}",
                 )
@@ -130,7 +130,7 @@ class RepaymentSchedulePdfParser @Inject constructor(
         } else {
             try {
                 val ocrDetails = readWithOcr(ocrBytes)
-                AppLog.d(
+                AppLog.e(
                     TAG,
                     "parse :: OCR parsed: pages=${extracted.pageCount} encrypted=${extracted.isEncrypted} matched=${ocrDetails.matchedFieldSummary()}",
                 )
@@ -144,7 +144,7 @@ class RepaymentSchedulePdfParser @Inject constructor(
                 textDetails
             }
         }
-        AppLog.d(
+        AppLog.e(
             TAG,
             "parse :: Final parsed fields: matched=${details.matchedFieldSummary()} hasRepaymentDetails=${details.hasRepaymentDetails()}",
         )
@@ -247,7 +247,7 @@ class RepaymentSchedulePdfParser @Inject constructor(
                     }
                 }
             }
-            AppLog.d(TAG, "readWithOcr :: OCR extracted textLen=${extractedText.length}")
+            AppLog.e(TAG, "readWithOcr :: OCR extracted textLen=${extractedText.length}")
             return EmiScheduleTextParser.parse(extractedText)
         } catch (exception: EmiScheduleImportException) {
             throw exception
@@ -1284,7 +1284,7 @@ internal object XlsxWorkbookParser {
         if (parsedSheets.isEmpty()) {
             throw WorkbookFormatException("The worksheet does not contain recognizable transaction columns.")
         }
-        val preferred = parsedSheets.firstOrNull { (name, _) ->
+        val preferred = parsedSheets.firstOrNull { [name, _] ->
             val normalized = name.lowercase(Locale.ROOT)
             PREFERRED_SHEET_KEYWORDS.any(normalized::contains)
         }
@@ -1337,7 +1337,7 @@ internal object XlsxWorkbookParser {
         }
         return row.values.entries
             .sortedBy { it.key }
-            .firstNotNullOfOrNull { (_, value) ->
+            .firstNotNullOfOrNull { [_, value] ->
                 if (value.isBlank()) null else parseDate(value)
             }
     }
@@ -1357,16 +1357,20 @@ internal object XlsxWorkbookParser {
         val current = StringBuilder()
         var inQuotes = false
         for (char in content) {
-            when {
-                char == '"' -> {
+            when (char) {
+                '"' -> {
                     inQuotes = !inQuotes
                     current.append(char)
                 }
-                char == '\n' && !inQuotes -> {
+                '\n' -> if (!inQuotes) {
                     records.add(current.toString().trimEnd('\r'))
                     current.clear()
+                } else {
+                    current.append(char)
                 }
-                char == '\r' && !inQuotes -> Unit
+                '\r' -> if (inQuotes) {
+                    current.append(char)
+                }
                 else -> current.append(char)
             }
         }

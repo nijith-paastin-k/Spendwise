@@ -133,7 +133,7 @@ object AnalysisFilter {
         }
         val monthsBack = range.monthsBack ?: return transactions
         val cutoff = subtractMonthsIsoDate(asOfDate, monthsBack) ?: return transactions
-        return transactions.filter { it.date >= cutoff && it.date <= asOfDate }
+        return transactions.filter { it.date in cutoff..asOfDate }
     }
 
     internal fun subtractMonthsIsoDate(isoDate: String, monthsBack: Int): String? {

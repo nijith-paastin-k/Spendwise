@@ -567,22 +567,22 @@ private fun SettingRow(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        when {
-            entry == SettingEntry.CURRENCY -> {
+        when (entry) {
+            SettingEntry.CURRENCY -> {
                 StatusPill(
                     text = currencyPreferences.currency.pillLabel,
                     containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
                     contentColor = MaterialTheme.colorScheme.primary
                 )
             }
-            entry == SettingEntry.PAYMENT_METHODS -> {
+            SettingEntry.PAYMENT_METHODS -> {
                 StatusPill(
                     text = paymentMethodPreferences.defaultMethod.badgeLabel,
                     containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
                     contentColor = MaterialTheme.colorScheme.primary
                 )
             }
-            entry == SettingEntry.NOTIFICATIONS -> {
+            SettingEntry.NOTIFICATIONS -> {
                 StatusPill(
                     text = stringResource(
                         R.string.notifications_badge_format,
@@ -593,6 +593,7 @@ private fun SettingRow(
                     contentColor = MaterialTheme.colorScheme.primary
                 )
             }
+            else -> Unit
         }
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,

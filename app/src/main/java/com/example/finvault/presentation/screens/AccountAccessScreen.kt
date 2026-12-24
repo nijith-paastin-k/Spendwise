@@ -343,7 +343,7 @@ fun AccountAccessScreen(
         contract = ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
         val data = result.data
-        AppLog.d(TAG, "AccountAccessScreen :: resultCode=${result.resultCode}, hasData=${data != null}")
+        AppLog.e(TAG, "AccountAccessScreen :: resultCode=${result.resultCode}, hasData=${data != null}")
         if (data == null) {
             onIntent(AccountAccessIntent.GoogleAuthCancelled)
             return@rememberLauncherForActivityResult
@@ -440,7 +440,7 @@ fun AccountAccessScreen(
 
     fun startFacebookSignIn() {
         if (!isFacebookConfigured) {
-            AppLog.w(TAG, "startFacebookSignIn :: Missing Meta App ID or Client Token in local.properties")
+            AppLog.e(TAG, "startFacebookSignIn :: Missing Meta App ID or Client Token in local.properties")
             onIntent(AccountAccessIntent.FacebookAuthError(AuthError.FacebookNotConfigured))
             return
         }
