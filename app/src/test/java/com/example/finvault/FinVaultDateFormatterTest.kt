@@ -1,6 +1,6 @@
 package com.example.finvault
 
-import com.example.finvault.presentation.utils.FinVaultDateFormatter
+import com.example.finvault.domain.model.FinVaultDateFormatter
 import java.util.Calendar
 import java.util.TimeZone
 import org.junit.Assert.assertEquals

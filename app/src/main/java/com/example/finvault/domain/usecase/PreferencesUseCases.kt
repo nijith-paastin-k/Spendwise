@@ -4,8 +4,8 @@ import com.example.finvault.domain.model.AppearanceMode
 import com.example.finvault.domain.model.BudgetAlertLevel
 import com.example.finvault.domain.model.BudgetPreferences
 import com.example.finvault.domain.model.BudgetStatus
-import com.example.finvault.presentation.utils.CurrencyFormatter
-import com.example.finvault.presentation.utils.CurrencyPreferences
+import com.example.finvault.domain.model.CurrencyFormatter
+import com.example.finvault.domain.model.CurrencyPreferences
 import com.example.finvault.domain.model.ImportedTransaction
 import com.example.finvault.domain.model.ImportedTransactionType
 import com.example.finvault.domain.model.NotificationCategory

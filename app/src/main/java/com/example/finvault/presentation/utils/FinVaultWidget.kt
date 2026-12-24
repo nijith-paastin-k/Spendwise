@@ -46,6 +46,8 @@ import com.example.finvault.R
 
 import com.example.finvault.domain.model.AuthRepository
 import com.example.finvault.domain.model.BudgetPreferenceRepository
+import com.example.finvault.domain.model.CurrencyFormatter
+import com.example.finvault.domain.model.CurrencyPreferenceRepository
 import com.example.finvault.domain.model.EmiRepository
 import com.example.finvault.domain.repository.ImportedTransactionStore
 import com.example.finvault.domain.usecase.CashFlowForecast

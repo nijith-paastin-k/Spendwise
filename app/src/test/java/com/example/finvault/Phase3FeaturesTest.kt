@@ -4,10 +4,10 @@ import com.example.finvault.domain.model.AnalysisDateRange
 import com.example.finvault.domain.model.AnalysisFilter
 import com.example.finvault.domain.model.BudgetAlertLevel
 import com.example.finvault.domain.model.BudgetPreferences
-import com.example.finvault.presentation.utils.EmiPlan
+import com.example.finvault.domain.model.EmiPlan
 import com.example.finvault.domain.model.ImportedTransaction
 import com.example.finvault.domain.model.ImportedTransactionType
-import com.example.finvault.presentation.utils.EmiAmortizationCalculator
+import com.example.finvault.domain.model.EmiAmortizationCalculator
 import com.example.finvault.domain.usecase.RecurringBillsDetector
 import com.example.finvault.domain.usecase.RecurringCadence
 import java.math.BigDecimal

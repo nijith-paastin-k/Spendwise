@@ -1,10 +1,5 @@
 package com.example.finvault.domain.model
 
-import com.example.finvault.presentation.utils.CurrencyFormatter
-import com.example.finvault.presentation.utils.CurrencyPreferences
-import com.example.finvault.presentation.utils.EmiPlan
-import com.example.finvault.presentation.utils.EmiScheduleCalculations
-import com.example.finvault.presentation.utils.FinVaultDateFormatter
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.ParsePosition

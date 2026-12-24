@@ -14,7 +14,7 @@ import com.example.finvault.presentation.screens.PendingImport
 
 import androidx.lifecycle.viewModelScope
 import com.example.finvault.R
-import com.example.finvault.presentation.utils.FinVaultDateFormatter
+import com.example.finvault.domain.model.FinVaultDateFormatter
 import com.example.finvault.presentation.utils.AppLog
 import com.example.finvault.domain.model.CategoryPreferenceRepository
 import com.example.finvault.domain.model.DriveSpreadsheet

@@ -7,7 +7,7 @@ import android.content.Context
 import androidx.lifecycle.viewModelScope
 import com.example.finvault.R
 import com.example.finvault.presentation.utils.AppLog
-import com.example.finvault.presentation.utils.CurrencyPreferenceRepository
+import com.example.finvault.domain.model.CurrencyPreferenceRepository
 import com.example.finvault.domain.model.EmiReminderGenerator
 import com.example.finvault.domain.model.EmiRepository
 import com.example.finvault.domain.model.NotificationCategory

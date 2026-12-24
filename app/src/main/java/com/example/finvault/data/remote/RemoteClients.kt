@@ -7,11 +7,11 @@ import com.example.finvault.presentation.utils.XlsxWorkbookParser
 import com.example.finvault.domain.model.AuthError
 import com.example.finvault.domain.model.AuthException
 import com.example.finvault.domain.model.DriveSpreadsheet
-import com.example.finvault.presentation.utils.ExchangeRateRepository
-import com.example.finvault.presentation.utils.ExchangeRateSnapshot
+import com.example.finvault.domain.model.ExchangeRateRepository
+import com.example.finvault.domain.model.ExchangeRateSnapshot
 import com.example.finvault.domain.model.GoogleDriveRepository
 import com.example.finvault.domain.model.ImportedTransaction
-import com.example.finvault.presentation.utils.SupportedCurrency
+import com.example.finvault.domain.model.SupportedCurrency
 import com.example.finvault.domain.model.WorkbookImportException
 import com.example.finvault.domain.model.WorkbookImportFailure
 import java.io.ByteArrayInputStream

@@ -5,7 +5,7 @@ import com.example.finvault.presentation.utils.PasswordHasher
 import com.example.finvault.presentation.utils.AccountScopeKey
 import com.example.finvault.domain.model.AppLockPreferences
 import com.example.finvault.domain.model.AppLockTimeout
-import com.example.finvault.presentation.utils.CurrencyPreferences
+import com.example.finvault.domain.model.CurrencyPreferences
 import com.example.finvault.presentation.utils.AdaptiveLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

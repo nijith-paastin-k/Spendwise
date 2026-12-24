@@ -77,21 +77,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.finvault.R
-import com.example.finvault.presentation.utils.FinVaultDateFormatter
-import com.example.finvault.presentation.utils.CurrencyFormatter
-import com.example.finvault.presentation.utils.CurrencyPreferences
+import com.example.finvault.domain.model.FinVaultDateFormatter
+import com.example.finvault.domain.model.CurrencyFormatter
+import com.example.finvault.domain.model.CurrencyPreferences
 import com.example.finvault.domain.model.EmiPaidSuggestionSource
-import com.example.finvault.presentation.utils.EmiPlan
+import com.example.finvault.domain.model.EmiPlan
 import com.example.finvault.domain.model.EmiScheduleDocument
 import com.example.finvault.domain.model.EmiScheduleInstallment
-import com.example.finvault.presentation.utils.AmortizationInstallment
-import com.example.finvault.presentation.utils.EmiAmortizationCalculator
+import com.example.finvault.domain.model.AmortizationInstallment
+import com.example.finvault.domain.model.EmiAmortizationCalculator
 import com.example.finvault.domain.usecase.EmiInterestRateConversion
-import com.example.finvault.presentation.utils.EmiPaymentInsights
-import com.example.finvault.presentation.utils.EmiPayoffPlanner
+import com.example.finvault.domain.model.EmiPaymentInsights
+import com.example.finvault.domain.model.EmiPayoffPlanner
 import com.example.finvault.domain.usecase.ImportedSummary
 import com.example.finvault.domain.usecase.ImportedTransactionAnalytics
-import com.example.finvault.presentation.utils.PayoffStrategy
+import com.example.finvault.domain.model.PayoffStrategy
 import com.example.finvault.presentation.utils.EmptyState
 import com.example.finvault.presentation.utils.FinancialSummaryCard
 import com.example.finvault.presentation.utils.SectionHeader
@@ -102,6 +102,7 @@ import com.example.finvault.presentation.utils.AdaptiveLayout
 import com.example.finvault.presentation.utils.FinVaultDimensions
 import com.example.finvault.presentation.utils.FinVaultShapes
 import com.example.finvault.presentation.utils.FinVaultSpacing
+import com.example.finvault.presentation.utils.tabular
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.ParsePosition
@@ -188,8 +189,8 @@ data class EmiUiState(
             val documentDueDate = scheduleInstallments
                 .firstOrNull { it.number == completed + 1 }
                 ?.dueDate
-                ?.takeIf(com.example.finvault.presentation.utils.EmiScheduleCalculations::isValidDate)
-            return documentDueDate ?: com.example.finvault.presentation.utils.EmiScheduleCalculations
+                ?.takeIf(com.example.finvault.domain.model.EmiScheduleCalculations::isValidDate)
+            return documentDueDate ?: com.example.finvault.domain.model.EmiScheduleCalculations
                 .dueDateForCompletedInstallments(startedDate, completed)
         }
 }
@@ -760,7 +761,7 @@ private fun EmiPlanCard(
                         R.string.emi_per_month,
                         CurrencyFormatter.format(plan.monthlyAmount, currencyPreferences),
                     ),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleLarge.tabular(),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -793,7 +794,7 @@ private fun EmiPlanCard(
                             CurrencyFormatter.format(plan.totalLoanAmount, currencyPreferences),
                             CurrencyFormatter.format(plan.currentOutstanding, currencyPreferences),
                         ),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.tabular(),
                         color = MaterialTheme.colorScheme.secondary,
                     )
                     Text(
@@ -861,7 +862,7 @@ private fun EmiPlanCard(
                             plan.remainingInstallments,
                             CurrencyFormatter.format(plan.remainingAmount, currencyPreferences),
                         ),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.tabular(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.End,
                         modifier = Modifier.weight(1f, fill = false),
@@ -1527,7 +1528,7 @@ fun EmiPayoffPlannerCard(
                         simulation.totalMonths,
                         CurrencyFormatter.format(simulation.totalInterestPaid, currencyPreferences),
                     ),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleSmall.tabular(),
                     fontWeight = FontWeight.SemiBold,
                 )
                 if (simulation.monthsSaved > 0 || simulation.interestSaved > BigDecimal.ZERO) {
@@ -1537,7 +1538,7 @@ fun EmiPayoffPlannerCard(
                             simulation.monthsSaved,
                             CurrencyFormatter.format(simulation.interestSaved, currencyPreferences),
                         ),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.tabular(),
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.tertiary,
                     )
@@ -1662,7 +1663,7 @@ fun EmiScheduleSimulatorSheet(
                                 )
                                 Text(
                                     text = CurrencyFormatter.format(totalPrincipal, currencyPreferences, allowCompact = false),
-                                    style = MaterialTheme.typography.titleSmall,
+                                    style = MaterialTheme.typography.titleSmall.tabular(),
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.primary,
                                 )
@@ -1675,7 +1676,7 @@ fun EmiScheduleSimulatorSheet(
                                 )
                                 Text(
                                     text = CurrencyFormatter.format(totalInterest, currencyPreferences, allowCompact = false),
-                                    style = MaterialTheme.typography.titleSmall,
+                                    style = MaterialTheme.typography.titleSmall.tabular(),
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.error,
                                 )
@@ -1781,7 +1782,7 @@ fun EmiScheduleSimulatorSheet(
                                             allowCompact = false,
                                         ),
                                     ),
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style = MaterialTheme.typography.labelMedium.tabular(),
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.tertiary,
                                 )
@@ -1872,7 +1873,7 @@ private fun ScheduleInstallmentRow(
                 text = "${stringResource(R.string.emi_schedule_col_payment)} ${
                     CurrencyFormatter.format(installment.payment, currencyPreferences, allowCompact = false)
                 }",
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelMedium.tabular(),
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1933,7 +1934,7 @@ private fun ScheduleAmountCell(
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodySmall.tabular(),
             fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
             color = valueColor,
             textAlign = when (alignment) {

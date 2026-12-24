@@ -5,8 +5,8 @@ import com.example.finvault.presentation.screens.HomeUiState
 
 import androidx.lifecycle.viewModelScope
 import com.example.finvault.domain.model.AuthRepository
-import com.example.finvault.presentation.utils.CurrencyPreferenceRepository
-import com.example.finvault.presentation.utils.EmiPlan
+import com.example.finvault.domain.model.CurrencyPreferenceRepository
+import com.example.finvault.domain.model.EmiPlan
 import com.example.finvault.domain.model.EmiRepository
 import com.example.finvault.domain.model.ImportedTransaction
 import com.example.finvault.domain.model.NotificationCategory

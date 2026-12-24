@@ -67,11 +67,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.finvault.R
-import com.example.finvault.presentation.utils.FinVaultDateFormatter
+import com.example.finvault.domain.model.FinVaultDateFormatter
 import com.example.finvault.domain.model.BudgetPreferences
-import com.example.finvault.presentation.utils.CurrencyFormatter
-import com.example.finvault.presentation.utils.CurrencyPreferences
-import com.example.finvault.presentation.utils.EmiPlan
+import com.example.finvault.domain.model.CurrencyFormatter
+import com.example.finvault.domain.model.CurrencyPreferences
+import com.example.finvault.domain.model.EmiPlan
 import com.example.finvault.domain.model.ImportedTransaction
 import com.example.finvault.domain.model.Wallet
 import com.example.finvault.domain.usecase.CashFlowForecast

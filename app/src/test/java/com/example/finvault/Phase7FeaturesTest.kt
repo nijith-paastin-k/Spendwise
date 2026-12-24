@@ -3,7 +3,7 @@ package com.example.finvault
 import com.example.finvault.domain.model.AnalysisDateRange
 import com.example.finvault.domain.model.AnalysisFilter
 import com.example.finvault.domain.model.BudgetPreferences
-import com.example.finvault.presentation.utils.CurrencyPreferences
+import com.example.finvault.domain.model.CurrencyPreferences
 import com.example.finvault.domain.model.ImportedTransaction
 import com.example.finvault.domain.model.ImportedTransactionType
 import com.example.finvault.domain.model.SavingsGoal

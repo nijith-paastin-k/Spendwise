@@ -1,9 +1,9 @@
 package com.example.finvault
 
-import com.example.finvault.presentation.utils.CurrencyFormatter
-import com.example.finvault.presentation.utils.CurrencyPreferences
-import com.example.finvault.presentation.utils.NumberGroupingStyle
-import com.example.finvault.presentation.utils.SupportedCurrency
+import com.example.finvault.domain.model.CurrencyFormatter
+import com.example.finvault.domain.model.CurrencyPreferences
+import com.example.finvault.domain.model.NumberGroupingStyle
+import com.example.finvault.domain.model.SupportedCurrency
 import java.math.BigDecimal
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

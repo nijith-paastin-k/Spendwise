@@ -1,6 +1,6 @@
 package com.example.finvault
 
-import com.example.finvault.presentation.utils.CurrencyPreferences
+import com.example.finvault.domain.model.CurrencyPreferences
 import com.example.finvault.domain.model.ImportedTransaction
 import com.example.finvault.domain.model.ImportedTransactionType
 import com.example.finvault.domain.model.TransactionMetadata

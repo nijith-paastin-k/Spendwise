@@ -73,16 +73,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.finvault.R
-import com.example.finvault.presentation.utils.FinVaultDateFormatter
+import com.example.finvault.domain.model.FinVaultDateFormatter
 import com.example.finvault.domain.model.AnalysisDateRange
 import com.example.finvault.domain.model.AnalysisFilter
 import com.example.finvault.domain.model.BudgetAlertLevel
 import com.example.finvault.domain.model.BudgetPreferences
 import com.example.finvault.domain.model.BudgetStatus
 import com.example.finvault.domain.model.CategoryPreferences
-import com.example.finvault.presentation.utils.CurrencyFormatter
-import com.example.finvault.presentation.utils.CurrencyPreferences
-import com.example.finvault.presentation.utils.EmiPlan
+import com.example.finvault.domain.model.CurrencyFormatter
+import com.example.finvault.domain.model.CurrencyPreferences
+import com.example.finvault.domain.model.EmiPlan
 import com.example.finvault.domain.model.ImportedTransaction
 import com.example.finvault.domain.model.SavingsGoal
 import com.example.finvault.domain.model.TrackedBillState
@@ -819,7 +819,7 @@ private fun EmiAnalysisSection(
                             CurrencyFormatter.format(monthlyCommitment, currencyPreferences, allowCompact = true),
                         ),
                         color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.tabular(),
                         maxLines = 1,
                         softWrap = false,
                     )
@@ -910,7 +910,7 @@ private fun EmiSummaryRow(label: String, value: String) {
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodySmall.tabular(),
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -1696,7 +1696,7 @@ private fun BudgetProgressRow(
                 limitText,
                 status.percentUsed,
             ),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodySmall.tabular(),
             color = MaterialTheme.colorScheme.secondary,
         )
         LinearProgressIndicator(
@@ -1877,7 +1877,7 @@ fun RecurringBillsCard(
                         visibleBills.size,
                         CurrencyFormatter.format(totalAnnual, currencyPreferences, allowCompact = true),
                     ),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelMedium.tabular(),
                     color = MaterialTheme.colorScheme.secondary,
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
@@ -1939,7 +1939,7 @@ private fun RecurringBillRow(
             )
             Text(
                 text = CurrencyFormatter.format(bill.averageAmount, currencyPreferences),
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleSmall.tabular(),
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.error,
                 maxLines = 1,
@@ -2134,7 +2134,7 @@ private fun SavingsGoalRow(
         }
         Text(
             text = stringResource(R.string.savings_goals_progress, savedText, targetText),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodySmall.tabular(),
             color = MaterialTheme.colorScheme.secondary,
         )
         LinearProgressIndicator(
@@ -2154,7 +2154,7 @@ private fun SavingsGoalRow(
                     R.string.savings_goals_monthly_hint,
                     CurrencyFormatter.format(suggested, currencyPreferences),
                 ),
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.tabular(),
                 color = MaterialTheme.colorScheme.primary,
             )
         }

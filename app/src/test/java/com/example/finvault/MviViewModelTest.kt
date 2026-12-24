@@ -6,10 +6,10 @@ import com.example.finvault.domain.model.AuthRepository
 import com.example.finvault.domain.model.CategoryPreferenceRepository
 import com.example.finvault.domain.model.CategoryPreferences
 import com.example.finvault.presentation.utils.CountryDialCodes
-import com.example.finvault.presentation.utils.CurrencyPreferenceRepository
-import com.example.finvault.presentation.utils.CurrencyPreferences
+import com.example.finvault.domain.model.CurrencyPreferenceRepository
+import com.example.finvault.domain.model.CurrencyPreferences
 import com.example.finvault.domain.model.DriveSpreadsheet
-import com.example.finvault.presentation.utils.EmiPlan
+import com.example.finvault.domain.model.EmiPlan
 import com.example.finvault.domain.model.EmiRepository
 import com.example.finvault.domain.model.GoogleDriveRepository
 import com.example.finvault.domain.model.ImportedTransaction

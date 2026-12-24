@@ -66,8 +66,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.example.finvault.R
 import com.example.finvault.data.remote.GoogleDriveWorkbookRepository
 import com.example.finvault.domain.model.CategoryPreferences
-import com.example.finvault.presentation.utils.CurrencyFormatter
-import com.example.finvault.presentation.utils.CurrencyPreferences
+import com.example.finvault.domain.model.CurrencyFormatter
+import com.example.finvault.domain.model.CurrencyPreferences
 import com.example.finvault.domain.model.DriveSpreadsheet
 import com.example.finvault.domain.model.ImportedTransaction
 import com.example.finvault.domain.model.ImportedTransactionType
@@ -93,6 +93,7 @@ import com.example.finvault.presentation.utils.FinVaultSpacing
 import com.example.finvault.presentation.utils.FinVaultTopBar
 import com.example.finvault.presentation.utils.TransactionRow
 import com.example.finvault.presentation.utils.AdaptiveLayout
+import com.example.finvault.presentation.utils.tabular
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.ApiException
@@ -806,7 +807,7 @@ private fun EntriesTotalsSummaryCard(
                                     month.monthLabel,
                                     CurrencyFormatter.format(month.expense, currencyPreferences, allowCompact = true)
                                 ),
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelMedium.tabular(),
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                                 color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
                                 else MaterialTheme.colorScheme.onSurfaceVariant
@@ -910,7 +911,7 @@ private fun SummaryStatColumn(
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMedium.tabular(),
             fontWeight = FontWeight.SemiBold,
             color = valueColor
         )
@@ -944,7 +945,7 @@ private fun EntriesDayHeader(
                         R.string.entries_day_received,
                         CurrencyFormatter.format(group.totalIncome, currencyPreferences)
                     ),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelMedium.tabular(),
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.tertiary
                 )
@@ -999,7 +1000,7 @@ private fun EntriesDayHeader(
                                 cat.category,
                                 CurrencyFormatter.format(cat.amount, currencyPreferences)
                             ),
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.tabular(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -1036,7 +1037,7 @@ private fun PeriodSpendChip(
         )
         Text(
             text = amount,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelMedium.tabular(),
             fontWeight = FontWeight.SemiBold,
             color = valueColor,
             maxLines = 1,

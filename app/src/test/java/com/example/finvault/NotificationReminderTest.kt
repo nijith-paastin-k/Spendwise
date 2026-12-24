@@ -1,7 +1,7 @@
 package com.example.finvault
 
-import com.example.finvault.presentation.utils.CurrencyPreferences
-import com.example.finvault.presentation.utils.EmiPlan
+import com.example.finvault.domain.model.CurrencyPreferences
+import com.example.finvault.domain.model.EmiPlan
 import com.example.finvault.domain.model.EmiReminderGenerator
 import com.example.finvault.domain.model.NotificationCategory
 import com.example.finvault.domain.model.NotificationMessage

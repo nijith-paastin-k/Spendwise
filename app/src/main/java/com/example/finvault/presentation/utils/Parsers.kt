@@ -6,6 +6,7 @@ import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import androidx.core.graphics.createBitmap
 import com.example.finvault.domain.model.EmiPaidSuggestionSource
+import com.example.finvault.domain.model.EmiScheduleCalculations
 import com.example.finvault.domain.model.EmiScheduleDetails
 import com.example.finvault.domain.model.EmiScheduleImportException
 import com.example.finvault.domain.model.EmiScheduleImportFailure

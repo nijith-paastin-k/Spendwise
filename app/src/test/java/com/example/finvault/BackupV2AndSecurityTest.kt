@@ -8,11 +8,11 @@ import com.example.finvault.presentation.utils.FinVaultBackupManager
 import com.example.finvault.presentation.utils.FinVaultBackupPayload
 import com.example.finvault.domain.model.AppearanceMode
 import com.example.finvault.domain.model.CategoryPreferences
-import com.example.finvault.presentation.utils.CurrencyPreferences
+import com.example.finvault.domain.model.CurrencyPreferences
 import com.example.finvault.domain.model.NotificationPreferences
-import com.example.finvault.presentation.utils.NumberGroupingStyle
+import com.example.finvault.domain.model.NumberGroupingStyle
 import com.example.finvault.domain.model.PaymentMethodPreferences
-import com.example.finvault.presentation.utils.SupportedCurrency
+import com.example.finvault.domain.model.SupportedCurrency
 import com.example.finvault.domain.model.SavingsGoal
 import com.example.finvault.domain.model.TrackedBillState
 import com.example.finvault.domain.model.TrackedBillStatus

@@ -1,13 +1,13 @@
 package com.example.finvault
 
-import com.example.finvault.presentation.utils.EmiPlan
+import com.example.finvault.domain.model.EmiPlan
 import com.example.finvault.domain.model.ImportedTransaction
 import com.example.finvault.domain.model.ImportedTransactionType
 import com.example.finvault.domain.model.Wallet
 import com.example.finvault.domain.model.WalletCalculations
 import com.example.finvault.domain.model.WalletType
-import com.example.finvault.presentation.utils.EmiPayoffPlanner
-import com.example.finvault.presentation.utils.PayoffStrategy
+import com.example.finvault.domain.model.EmiPayoffPlanner
+import com.example.finvault.domain.model.PayoffStrategy
 import com.example.finvault.presentation.utils.AdaptiveLayout
 import java.math.BigDecimal
 import org.junit.Assert.assertEquals

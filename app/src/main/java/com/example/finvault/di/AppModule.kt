@@ -46,8 +46,8 @@ import com.example.finvault.domain.model.WalletRepository
 import com.example.finvault.domain.model.WorkbookImportRepository
 import com.example.finvault.domain.repository.ImportedTransactionStore
 import com.example.finvault.domain.repository.ThemePreferenceRepository
-import com.example.finvault.presentation.utils.CurrencyPreferenceRepository
-import com.example.finvault.presentation.utils.ExchangeRateRepository
+import com.example.finvault.domain.model.CurrencyPreferenceRepository
+import com.example.finvault.domain.model.ExchangeRateRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides

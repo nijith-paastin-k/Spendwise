@@ -1,11 +1,11 @@
 package com.example.finvault.domain.usecase
 
-import com.example.finvault.presentation.utils.FinVaultDateFormatter
+import com.example.finvault.domain.model.FinVaultDateFormatter
 import com.example.finvault.domain.model.AnalysisFilter
 import com.example.finvault.domain.model.BudgetPreferences
 import com.example.finvault.domain.model.CategoryPreferences
-import com.example.finvault.presentation.utils.CurrencyFormatter
-import com.example.finvault.presentation.utils.CurrencyPreferences
+import com.example.finvault.domain.model.CurrencyFormatter
+import com.example.finvault.domain.model.CurrencyPreferences
 import com.example.finvault.domain.model.ImportedTransaction
 import com.example.finvault.domain.model.ImportedTransactionType
 import java.math.BigDecimal

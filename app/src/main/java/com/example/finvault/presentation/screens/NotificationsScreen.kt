@@ -50,7 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.finvault.R
-import com.example.finvault.presentation.utils.FinVaultDateFormatter
+import com.example.finvault.domain.model.FinVaultDateFormatter
 import com.example.finvault.presentation.utils.FinVaultSystemNotifier
 import com.example.finvault.domain.model.NotificationCategory
 import com.example.finvault.domain.model.NotificationMessage

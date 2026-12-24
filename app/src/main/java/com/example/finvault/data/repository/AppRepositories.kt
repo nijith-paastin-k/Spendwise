@@ -62,7 +62,7 @@ import com.example.finvault.domain.repository.MergeImportResult
 import com.example.finvault.domain.repository.dedupKey
 import com.example.finvault.presentation.utils.AccountScopeKey
 import com.example.finvault.presentation.utils.AppLog
-import com.example.finvault.presentation.utils.EmiPlan
+import com.example.finvault.domain.model.EmiPlan
 import com.example.finvault.presentation.utils.FinVaultWidgetUpdater
 import com.example.finvault.presentation.utils.PdfTransactionParser
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader

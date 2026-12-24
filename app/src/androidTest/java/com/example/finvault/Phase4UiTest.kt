@@ -6,8 +6,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import com.example.finvault.presentation.utils.CurrencyPreferences
-import com.example.finvault.presentation.utils.EmiPlan
+import com.example.finvault.domain.model.CurrencyPreferences
+import com.example.finvault.domain.model.EmiPlan
 import com.example.finvault.domain.usecase.PeriodSummary
 import com.example.finvault.presentation.screens.MonthlyIncomeExpenseBarChart
 import com.example.finvault.presentation.screens.EmiScheduleSimulatorSheet

@@ -8,7 +8,7 @@ import com.example.finvault.presentation.utils.SavingsGoalEntity
 import com.example.finvault.presentation.utils.TrackedBillStateEntity
 import com.example.finvault.presentation.utils.TransactionEntity
 import com.example.finvault.presentation.utils.WalletEntity
-import com.example.finvault.presentation.utils.EmiPlan
+import com.example.finvault.domain.model.EmiPlan
 import com.example.finvault.domain.model.EmiScheduleInstallment
 import com.example.finvault.domain.model.ImportedTransaction
 import com.example.finvault.domain.model.ImportedTransactionType

@@ -1,8 +1,8 @@
 package com.example.finvault
 
-import com.example.finvault.presentation.utils.EmiPlan
+import com.example.finvault.domain.model.EmiPlan
 import com.example.finvault.domain.usecase.EmiInterestRateConversion
-import com.example.finvault.presentation.utils.EmiScheduleCalculations
+import com.example.finvault.domain.model.EmiScheduleCalculations
 import com.example.finvault.presentation.screens.EmiUiState
 import java.math.BigDecimal
 import org.junit.Assert.assertEquals
@@ -185,7 +185,7 @@ class EmiPlanTest {
             ),
         )
 
-        val insights = com.example.finvault.presentation.utils.EmiPaymentMatcher.analyze(
+        val insights = com.example.finvault.domain.model.EmiPaymentMatcher.analyze(
             plan = plan,
             transactions = transactions,
             asOfDate = "2026-12-19",

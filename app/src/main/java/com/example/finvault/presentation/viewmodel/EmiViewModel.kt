@@ -10,7 +10,7 @@ import com.example.finvault.R
 import com.example.finvault.presentation.utils.AppLog
 import com.example.finvault.presentation.utils.AppToast
 import com.example.finvault.domain.model.EmiPaidSuggestionSource
-import com.example.finvault.presentation.utils.EmiPlan
+import com.example.finvault.domain.model.EmiPlan
 import com.example.finvault.domain.model.EmiRepository
 import com.example.finvault.domain.model.EmiScheduleDetails
 import com.example.finvault.domain.model.EmiScheduleDocument
@@ -24,8 +24,8 @@ import com.example.finvault.domain.model.NotificationMessage
 import com.example.finvault.domain.model.NotificationMessageRepository
 import com.example.finvault.domain.repository.ImportedTransactionStore
 import com.example.finvault.domain.usecase.EmiInterestRateConversion
-import com.example.finvault.presentation.utils.EmiPaymentMatcher
-import com.example.finvault.presentation.utils.EmiScheduleCalculations
+import com.example.finvault.domain.model.EmiPaymentMatcher
+import com.example.finvault.domain.model.EmiScheduleCalculations
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.math.BigDecimal
 import java.util.Locale
