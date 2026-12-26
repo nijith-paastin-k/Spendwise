@@ -31,6 +31,7 @@ import java.math.BigDecimal
 import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -494,12 +495,18 @@ class EmiViewModel @Inject constructor(
         )
 
         viewModelScope.launch {
-            emiRepository.savePlan(plan)
-            AppToast.showSuccess(messageRes = R.string.emi_toast_saved)
-            recordActivity(
-                title = "EMI saved: ${plan.name}",
-                body = "${plan.paidInstallments} of ${plan.totalInstallments} installments completed.",
-            )
+            try {
+                emiRepository.savePlan(plan)
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                AppLog.e(TAG, "savePlan :: Failed saving EMI", exception)
+                AppToast.showError(messageRes = R.string.emi_error_save_failed)
+                updateState { current ->
+                    current.copy(validationErrorRes = R.string.emi_error_save_failed)
+                }
+                return@launch
+            }
             updateState { current ->
                 current.copy(
                     isDialogVisible = false,
@@ -512,6 +519,17 @@ class EmiViewModel @Inject constructor(
                     scheduleDocumentId = "",
                     scheduleDocumentName = "",
                 )
+            }
+            AppToast.showSuccess(messageRes = R.string.emi_toast_saved)
+            try {
+                recordActivity(
+                    title = "EMI saved: ${plan.name}",
+                    body = "${plan.paidInstallments} of ${plan.totalInstallments} installments completed.",
+                )
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                AppLog.e(TAG, "savePlan :: Failed recording EMI activity", exception)
             }
         }
     }

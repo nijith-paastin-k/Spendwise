@@ -65,8 +65,8 @@ enum class WorkbookImportFailure(val defaultMessage: String) {
     PDF_ENCRYPTED("This PDF is password-protected. Remove the password and try again."),
     PDF_NO_TEXT("No readable text was found in this PDF. Export as Excel (.xlsx) or CSV instead."),
     GOOGLE_SHEET_LINK_INVALID("Enter a valid Google Sheets or Google Drive link."),
-    DRIVE_ACCESS_DENIED("Access was denied. Allow Drive access or check Sheet sharing settings."),
-    DRIVE_AUTH_NOT_CONFIGURED("Google Drive sign-in is not configured for this build yet."),
+    DRIVE_ACCESS_DENIED("Google denied access. For Drive import, authorize the app. For Sheet-link import, set General access to Anyone with the link and Viewer."),
+    DRIVE_AUTH_NOT_CONFIGURED("Google has not registered this app for Drive authorization."),
     NETWORK_ERROR("Could not connect to Google Drive. Check your internet connection.")
 }
 

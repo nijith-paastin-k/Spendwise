@@ -35,6 +35,97 @@ class XlsxWorkbookParserTest {
     }
 
     @Test
+    fun rejectsCorruptZipArchiveInsteadOfFallingBackToCsv() {
+        val fakeZip = byteArrayOf(0x50, 0x4B, 0x03, 0x04) +
+            "Date,Description,Amount\n2026-08-01,Tea,20\n".toByteArray()
+
+        assertThrows(WorkbookFormatException::class.java) {
+            XlsxWorkbookParser.parse(ByteArrayInputStream(fakeZip))
+        }
+    }
+
+    @Test
+    fun parsesUtf16CsvWithoutCorruptingDescriptionsOrDates() {
+        val csv = "Date,Description,Amount\n2026-12-25,மளிகை,53\n"
+        val inputs = listOf(
+            byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + csv.toByteArray(Charsets.UTF_16LE),
+            byteArrayOf(0xFE.toByte(), 0xFF.toByte()) + csv.toByteArray(Charsets.UTF_16BE),
+            csv.toByteArray(Charsets.UTF_16LE)
+        )
+
+        inputs.forEach { bytes ->
+            val parsed = XlsxWorkbookParser.parse(ByteArrayInputStream(bytes))
+
+            assertEquals(1, parsed.size)
+            assertEquals("மளிகை", parsed[0].description)
+            assertEquals(BigDecimal("53"), parsed[0].amount)
+            assertEquals("2026-12-25", parsed[0].date)
+        }
+    }
+
+    @Test
+    fun rejectsMalformedCsvEncodingInsteadOfImportingReplacementCharacters() {
+        val malformedCsv = "Date,Description,Amount\n".toByteArray() +
+            byteArrayOf(0xC3.toByte(), 0x28.toByte())
+
+        assertThrows(WorkbookFormatException::class.java) {
+            XlsxWorkbookParser.parse(ByteArrayInputStream(malformedCsv))
+        }
+    }
+
+    @Test
+    fun parsesWorkbookUsingSharedStrings() {
+        val output = ByteArrayOutputStream()
+        ZipOutputStream(output).use { zip ->
+            zip.addEntry(
+                "xl/workbook.xml",
+                """<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Monthly Expenses" sheetId="1" r:id="rId1"/></sheets></workbook>"""
+            )
+            zip.addEntry(
+                "xl/_rels/workbook.xml.rels",
+                """<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Target="worksheets/sheet1.xml" Type="worksheet"/></Relationships>"""
+            )
+            zip.addEntry(
+                "xl/sharedStrings.xml",
+                """
+                    <sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+                      <si><t>Date</t></si>
+                      <si><t>Description</t></si>
+                      <si><t>Amount</t></si>
+                      <si><t>2026-08-01</t></si>
+                      <si><t>1 Tea</t></si>
+                    </sst>
+                """.trimIndent()
+            )
+            zip.addEntry(
+                "xl/worksheets/sheet1.xml",
+                """
+                    <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+                      <sheetData>
+                        <row r="1">
+                          <c r="A1" t="s"><v>0</v></c>
+                          <c r="B1" t="s"><v>1</v></c>
+                          <c r="C1" t="s"><v>2</v></c>
+                        </row>
+                        <row r="2">
+                          <c r="A2" t="s"><v>3</v></c>
+                          <c r="B2" t="s"><v>4</v></c>
+                          <c r="C2"><v>20</v></c>
+                        </row>
+                      </sheetData>
+                    </worksheet>
+                """.trimIndent()
+            )
+        }
+
+        val parsed = XlsxWorkbookParser.parse(ByteArrayInputStream(output.toByteArray()))
+        assertEquals(1, parsed.size)
+        assertEquals("2026-08-01", parsed[0].date)
+        assertEquals("1 Tea", parsed[0].description)
+        assertEquals(BigDecimal("20"), parsed[0].amount)
+    }
+
+    @Test
     fun prefersDateColumnOverDayAndExcludesSerialColumnAndCleansDescription() {
         val csv = """
             Day,S.No,Date,Description,Amount

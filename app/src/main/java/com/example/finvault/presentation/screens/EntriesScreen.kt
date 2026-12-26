@@ -64,6 +64,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.finvault.R
+import com.example.finvault.BuildConfig
 import com.example.finvault.data.remote.GoogleDriveWorkbookRepository
 import com.example.finvault.domain.model.CategoryPreferences
 import com.example.finvault.domain.model.CurrencyFormatter
@@ -151,6 +152,10 @@ fun EntriesScreen(
     }
 
     fun startGoogleDriveAuth() {
+        if (!BuildConfig.GOOGLE_OAUTH_CONFIGURED) {
+            onIntent(EntriesIntent.SheetLinkDialogOpened)
+            return
+        }
         val request = AuthorizationRequest.builder()
             .setRequestedScopes(listOf(Scope(DRIVE_READONLY_SCOPE)))
             .build()

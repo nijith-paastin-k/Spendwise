@@ -104,11 +104,13 @@ import com.example.finvault.presentation.utils.ThemeMode
 import com.example.finvault.presentation.utils.tabular
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.util.Calendar
 
 data class HomeUiState(
     val balanceVisible: Boolean = true,
     val summary: ImportedSummary = ImportedSummary.EMPTY,
     val sourceName: String? = null,
+    val accountName: String? = null,
     val accountInitial: String? = null,
     val unreadNotificationCount: Int = 0
 )
@@ -136,6 +138,16 @@ fun HomeScreen(
     val summary = state.summary
     val isDark = isFinVaultDarkSurface()
     val profileDescription = stringResource(R.string.profile_accessibility)
+    val greetingRes = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+        in 5..11 -> R.string.home_greeting_morning
+        in 12..16 -> R.string.home_greeting_afternoon
+        else -> R.string.home_greeting_evening
+    }
+    val greeting = stringResource(greetingRes)
+    val greetingText = state.accountName
+        ?.takeIf(String::isNotBlank)
+        ?.let { stringResource(R.string.home_greeting_with_name, greeting, it) }
+        ?: greeting
     val displayedBalance = if (state.balanceVisible) {
         summary.netMovementFormatted
     } else {
@@ -177,18 +189,13 @@ fun HomeScreen(
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onBackground
                         )
-                        if (summary.hasData) {
-                            Text(
-                                stringResource(
-                                    R.string.home_workbook_label,
-                                    summary.dateRangeLabel
-                                ),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.secondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        Text(
+                            greetingText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.secondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                     Box {
                         FinVaultGlassIconButton(
@@ -252,11 +259,24 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(
-                        stringResource(R.string.home_activity_title),
+                    Column(
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.headlineSmall
-                    )
+                        verticalArrangement = Arrangement.spacedBy(FinVaultSpacing.xxs)
+                    ) {
+                        Text(
+                            stringResource(R.string.home_activity_title),
+                            style = MaterialTheme.typography.headlineSmall
+                        )
+                        if (summary.hasData) {
+                            Text(
+                                summary.dateRangeLabel.replace(" to ", "\nto "),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.secondary,
+                                maxLines = 2,
+                                overflow = TextOverflow.Clip
+                            )
+                        }
+                    }
                     if (summary.hasData) {
                         FinVaultGlassPill(
                             label = pluralStringResource(

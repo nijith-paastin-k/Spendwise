@@ -28,9 +28,14 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.StringReader
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.net.URI
+import java.nio.ByteBuffer
+import java.nio.charset.CharacterCodingException
+import java.nio.charset.Charset
+import java.nio.charset.CodingErrorAction
 import java.text.ParsePosition
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -44,6 +49,7 @@ import javax.inject.Singleton
 import javax.xml.parsers.DocumentBuilderFactory
 import javax.xml.parsers.ParserConfigurationException
 import org.w3c.dom.Element
+import org.xml.sax.InputSource
 import org.xml.sax.SAXException
 
 @Singleton
@@ -1254,20 +1260,26 @@ internal class WorkbookFormatException(message: String, cause: Throwable? = null
 internal object XlsxWorkbookParser {
     fun parse(input: InputStream): List<ImportedTransaction> {
         val bytes = input.readBytes()
-        val xlsxResult = try {
+        if (isZipArchive(bytes)) {
             val entries = readWorkbookEntries(ByteArrayInputStream(bytes))
             val sharedStrings = entries["xl/sharedStrings.xml"]?.let(::readSharedStrings).orEmpty()
             val sheets = resolveSheets(entries)
-            parseBestWorksheet(entries, sharedStrings, sheets)
-        } catch (xlsxParseException: Exception) {
-            AppLog.e("XLSX PARSER", "parse :: Falling back to CSV parsing", xlsxParseException)
-            null
+            return parseBestWorksheet(entries, sharedStrings, sheets)
         }
-        if (xlsxResult != null) return xlsxResult
 
         val rows = parseCsvRows(bytes)
         return parseTransactionRows(rows)
             ?: throw WorkbookFormatException("The worksheet does not contain recognizable transaction columns.")
+    }
+
+    private fun isZipArchive(bytes: ByteArray): Boolean {
+        if (bytes.size < 4) return false
+        if (bytes[0] != 0x50.toByte() || bytes[1] != 0x4B.toByte()) return false
+        val b2 = bytes[2].toInt() and 0xFF
+        val b3 = bytes[3].toInt() and 0xFF
+        return (b2 == 0x03 && b3 == 0x04) ||
+            (b2 == 0x05 && b3 == 0x06) ||
+            (b2 == 0x07 && b3 == 0x08)
     }
 
     private fun parseBestWorksheet(
@@ -1344,7 +1356,7 @@ internal object XlsxWorkbookParser {
     }
 
     private fun parseCsvRows(bytes: ByteArray): List<SheetRow> {
-        val content = String(bytes, Charsets.UTF_8)
+        val content = decodeCsv(bytes)
         return splitCsvRecords(content)
             .filter { record -> record.isNotBlank() }
             .map { record ->
@@ -1352,6 +1364,52 @@ internal object XlsxWorkbookParser {
                 SheetRow(cells.mapIndexed { index, value -> index to value.trim() }.toMap())
             }
     }
+
+    private fun decodeCsv(bytes: ByteArray): String {
+        val [charset, offset] = when {
+            bytes.startsWith(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())) ->
+                Charsets.UTF_8 to 3
+            bytes.startsWith(byteArrayOf(0xFF.toByte(), 0xFE.toByte())) ->
+                Charsets.UTF_16LE to 2
+            bytes.startsWith(byteArrayOf(0xFE.toByte(), 0xFF.toByte())) ->
+                Charsets.UTF_16BE to 2
+            else -> detectUtf16WithoutBom(bytes)?.let { it to 0 } ?: (Charsets.UTF_8 to 0)
+        }
+        return try {
+            charset.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT)
+                .decode(ByteBuffer.wrap(bytes, offset, bytes.size - offset))
+                .toString()
+        } catch (exception: CharacterCodingException) {
+            throw WorkbookFormatException(
+                "The CSV text encoding is not supported. Re-save the file as UTF-8 CSV and import it again.",
+                exception
+            )
+        }
+    }
+
+    private fun detectUtf16WithoutBom(bytes: ByteArray): Charset? {
+        val sampleSize = minOf(bytes.size, 256)
+        val pairCount = sampleSize / 2
+        if (pairCount < 4) return null
+
+        var evenNulls = 0
+        var oddNulls = 0
+        for (index in 0 until sampleSize) {
+            if (bytes[index] == 0.toByte()) {
+                if (index % 2 == 0) evenNulls++ else oddNulls++
+            }
+        }
+        return when {
+            oddNulls * 3 >= sampleSize -> Charsets.UTF_16LE
+            evenNulls * 3 >= sampleSize -> Charsets.UTF_16BE
+            else -> null
+        }
+    }
+
+    private fun ByteArray.startsWith(prefix: ByteArray): Boolean =
+        size >= prefix.size && prefix.indices.all { this[it] == prefix[it] }
 
     private fun splitCsvRecords(content: String): List<String> {
         val records = mutableListOf<String>()
@@ -1487,15 +1545,22 @@ internal object XlsxWorkbookParser {
     }
 
     private fun parseXml(bytes: ByteArray) = try {
-        DocumentBuilderFactory.newInstance().apply {
+        val factory = DocumentBuilderFactory.newInstance().apply {
             isNamespaceAware = true
-            setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
-            setFeature("http://xml.org/sax/features/external-general-entities", false)
-            setFeature("http://xml.org/sax/features/external-parameter-entities", false)
-            setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
-            isXIncludeAware = false
             isExpandEntityReferences = false
-        }.newDocumentBuilder().parse(ByteArrayInputStream(bytes))
+            setFeatureIfSupported("http://apache.org/xml/features/disallow-doctype-decl", true)
+            setFeatureIfSupported("http://xml.org/sax/features/external-general-entities", false)
+            setFeatureIfSupported("http://xml.org/sax/features/external-parameter-entities", false)
+            setFeatureIfSupported("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
+            try {
+                isXIncludeAware = false
+            } catch (_: UnsupportedOperationException) {
+                // Not supported by Android's Harmony DocumentBuilderFactory.
+            }
+        }
+        factory.newDocumentBuilder().apply {
+            setEntityResolver { _, _ -> InputSource(StringReader("")) }
+        }.parse(ByteArrayInputStream(bytes))
     } catch (exception: ParserConfigurationException) {
         AppLog.e("XLSX PARSER", "parseXml :: XML parser configuration failed", exception)
         throw WorkbookFormatException("The selected workbook XML could not be read.", exception)
@@ -1505,6 +1570,16 @@ internal object XlsxWorkbookParser {
     } catch (exception: IOException) {
         AppLog.e("XLSX PARSER", "parseXml :: Failed reading worksheet XML", exception)
         throw WorkbookFormatException("The selected workbook XML could not be read.", exception)
+    }
+
+    private fun DocumentBuilderFactory.setFeatureIfSupported(feature: String, value: Boolean) {
+        try {
+            setFeature(feature, value)
+        } catch (_: ParserConfigurationException) {
+            // Android's Harmony XML parser does not support Xerces-specific features.
+        } catch (_: UnsupportedOperationException) {
+            // Ignore unsupported features on alternative XML parsers.
+        }
     }
 
     private fun columnIndex(reference: String): Int? {

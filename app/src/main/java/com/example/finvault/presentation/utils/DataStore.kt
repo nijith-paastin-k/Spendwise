@@ -204,13 +204,100 @@ class EncryptedVaultDocumentStore @Inject constructor(
                         put("documentNumber", doc.documentNumber)
                         put("secondaryLabel", doc.secondaryLabel)
                         put("issueOrDob", doc.issueOrDob)
+                        put("address", doc.address)
                         put("expiryDate", doc.expiryDate)
                         put("networkOrVariant", doc.networkOrVariant)
+                        put("chassisNumber", doc.chassisNumber)
+                        put("engineNumber", doc.engineNumber)
+                        put("vehicleSpecifications", doc.vehicleSpecifications)
+                        put("attachmentBase64", doc.attachmentBase64)
                         put("notes", doc.notes)
                         put("ifscCode", doc.ifscCode)
                         put("branchName", doc.branchName)
                         put("upiId", doc.upiId)
                         put("customerId", doc.customerId)
+                        put("motherName", doc.motherName)
+                        put("fatherName", doc.fatherName)
+                        put("motherUid", doc.motherUid)
+                        put("fatherUid", doc.fatherUid)
+                        put("permanentAddress", doc.permanentAddress)
+                        put("dateOfIssue", doc.dateOfIssue)
+                        put("birthDateWords", doc.birthDateWords)
+                        put("birthIssuingOffice", doc.birthIssuingOffice)
+                        put("hscSerialNumber", doc.hscSerialNumber)
+                        put("hscDateOfBirth", doc.hscDateOfBirth)
+                        put("hscTmrCodeDate", doc.hscTmrCodeDate)
+                        put("hscMedium", doc.hscMedium)
+                        put("hscGroupCode", doc.hscGroupCode)
+                        put("hscTotalMarks", doc.hscTotalMarks)
+                        put("hscTotalMarksWords", doc.hscTotalMarksWords)
+                        put("hscResult", doc.hscResult)
+                        put("hscSubjectsText", doc.hscSubjectsText)
+                        put("sslcExamNo", doc.sslcExamNo)
+                        put("dlStateCode", doc.dlStateCode)
+                        put("dlValidityTr", doc.dlValidityTr)
+                        put("dlFirstIssueDate", doc.dlFirstIssueDate)
+                        put("dlBloodGroup", doc.dlBloodGroup)
+                        put("dlOrganDonor", doc.dlOrganDonor)
+                        put("dlAdpvehNo", doc.dlAdpvehNo)
+                        put("dlHazardousValidity", doc.dlHazardousValidity)
+                        put("dlHillValidity", doc.dlHillValidity)
+                        put("dlEmergencyContact", doc.dlEmergencyContact)
+                        put("dlClassesText", doc.dlClassesText)
+                        put("rcOwnerSerial", doc.rcOwnerSerial)
+                        put("rcOwnership", doc.rcOwnership)
+                        put("rcEmissionNorms", doc.rcEmissionNorms)
+                        put("rcBodyType", doc.rcBodyType)
+                        put("rcColor", doc.rcColor)
+                        put("rcSeatingCapacity", doc.rcSeatingCapacity)
+                        put("rcUnladenWeight", doc.rcUnladenWeight)
+                        put("rcCubicCapHpWheelBase", doc.rcCubicCapHpWheelBase)
+                        put("rcMfgMonthYear", doc.rcMfgMonthYear)
+                        put("rcCylinders", doc.rcCylinders)
+                        put("rcFinancier", doc.rcFinancier)
+                        put("rcAuthority", doc.rcAuthority)
+                        put("bankNominationStatus", doc.bankNominationStatus)
+                        put("bankModeOfOperation", doc.bankModeOfOperation)
+                        put("bankAccountVariant", doc.bankAccountVariant)
+                        put("cardTier", doc.cardTier)
+                        put("cardHelpline", doc.cardHelpline)
+                        put("cardWebsite", doc.cardWebsite)
+                        put("cardBillingInfo", doc.cardBillingInfo)
+                        put("panReturnNote", doc.panReturnNote)
+                        put("panContactInfo", doc.panContactInfo)
+                        put("aadhaarEnrolmentNo", doc.aadhaarEnrolmentNo)
+                        put("aadhaarMobile", doc.aadhaarMobile)
+                        put("tcAdmissionNo", doc.tcAdmissionNo)
+                        put("tcInstitutionSubtitle", doc.tcInstitutionSubtitle)
+                        put("tcInstitutionPhone", doc.tcInstitutionPhone)
+                        put("tcNationalityReligionCaste", doc.tcNationalityReligionCaste)
+                        put("tcDateOfAdmission", doc.tcDateOfAdmission)
+                        put("tcDateOfLeaving", doc.tcDateOfLeaving)
+                        put("tcClassStudying", doc.tcClassStudying)
+                        put("tcQualifiedForPromotion", doc.tcQualifiedForPromotion)
+                        put("tcFeesPaid", doc.tcFeesPaid)
+                        put("tcReasonForLeaving", doc.tcReasonForLeaving)
+                        put("tcConductAndCharacter", doc.tcConductAndCharacter)
+                        put("tcStation", doc.tcStation)
+                        put("tcIssueDate", doc.tcIssueDate)
+                        put("semFolioNo", doc.semFolioNo)
+                        put("semInstitutionSubtitle", doc.semInstitutionSubtitle)
+                        put("semExamHeading", doc.semExamHeading)
+                        put("semGender", doc.semGender)
+                        put("semPublicationDate", doc.semPublicationDate)
+                        put("semRegulations", doc.semRegulations)
+                        put("semCurrentSemester", doc.semCurrentSemester)
+                        put("semCreditsRegistered", doc.semCreditsRegistered)
+                        put("semCreditsEarned", doc.semCreditsEarned)
+                        put("semGradePointsEarned", doc.semGradePointsEarned)
+                        put("semCumulativeCredits", doc.semCumulativeCredits)
+                        put("semCgpa", doc.semCgpa)
+                        put("semMediumOfInstruction", doc.semMediumOfInstruction)
+                        put("semDate", doc.semDate)
+                        put("ccAuthorityName", doc.ccAuthorityName)
+                        put("ccAuthorityTitle", doc.ccAuthorityTitle)
+                        put("ccContactEmail", doc.ccContactEmail)
+                        put("ccCustomBody", doc.ccCustomBody)
                         put("updatedAtMillis", doc.updatedAtMillis)
                     },
                 )
@@ -235,13 +322,100 @@ class EncryptedVaultDocumentStore @Inject constructor(
                                 documentNumber = obj.optString("documentNumber"),
                                 secondaryLabel = obj.optString("secondaryLabel"),
                                 issueOrDob = obj.optString("issueOrDob"),
+                                address = obj.optString("address"),
                                 expiryDate = obj.optString("expiryDate"),
                                 networkOrVariant = obj.optString("networkOrVariant"),
+                                chassisNumber = obj.optString("chassisNumber"),
+                                engineNumber = obj.optString("engineNumber"),
+                                vehicleSpecifications = obj.optString("vehicleSpecifications"),
+                                attachmentBase64 = obj.optString("attachmentBase64"),
                                 notes = obj.optString("notes"),
                                 ifscCode = obj.optString("ifscCode"),
                                 branchName = obj.optString("branchName"),
                                 upiId = obj.optString("upiId"),
                                 customerId = obj.optString("customerId"),
+                                motherName = obj.optString("motherName"),
+                                fatherName = obj.optString("fatherName"),
+                                motherUid = obj.optString("motherUid"),
+                                fatherUid = obj.optString("fatherUid"),
+                                permanentAddress = obj.optString("permanentAddress"),
+                                dateOfIssue = obj.optString("dateOfIssue"),
+                                birthDateWords = obj.optString("birthDateWords"),
+                                birthIssuingOffice = obj.optString("birthIssuingOffice"),
+                                hscSerialNumber = obj.optString("hscSerialNumber"),
+                                hscDateOfBirth = obj.optString("hscDateOfBirth"),
+                                hscTmrCodeDate = obj.optString("hscTmrCodeDate"),
+                                hscMedium = obj.optString("hscMedium"),
+                                hscGroupCode = obj.optString("hscGroupCode"),
+                                hscTotalMarks = obj.optString("hscTotalMarks"),
+                                hscTotalMarksWords = obj.optString("hscTotalMarksWords"),
+                                hscResult = obj.optString("hscResult"),
+                                hscSubjectsText = obj.optString("hscSubjectsText"),
+                                sslcExamNo = obj.optString("sslcExamNo"),
+                                dlStateCode = obj.optString("dlStateCode"),
+                                dlValidityTr = obj.optString("dlValidityTr"),
+                                dlFirstIssueDate = obj.optString("dlFirstIssueDate"),
+                                dlBloodGroup = obj.optString("dlBloodGroup"),
+                                dlOrganDonor = obj.optString("dlOrganDonor"),
+                                dlAdpvehNo = obj.optString("dlAdpvehNo"),
+                                dlHazardousValidity = obj.optString("dlHazardousValidity"),
+                                dlHillValidity = obj.optString("dlHillValidity"),
+                                dlEmergencyContact = obj.optString("dlEmergencyContact"),
+                                dlClassesText = obj.optString("dlClassesText"),
+                                rcOwnerSerial = obj.optString("rcOwnerSerial"),
+                                rcOwnership = obj.optString("rcOwnership"),
+                                rcEmissionNorms = obj.optString("rcEmissionNorms"),
+                                rcBodyType = obj.optString("rcBodyType"),
+                                rcColor = obj.optString("rcColor"),
+                                rcSeatingCapacity = obj.optString("rcSeatingCapacity"),
+                                rcUnladenWeight = obj.optString("rcUnladenWeight"),
+                                rcCubicCapHpWheelBase = obj.optString("rcCubicCapHpWheelBase"),
+                                rcMfgMonthYear = obj.optString("rcMfgMonthYear"),
+                                rcCylinders = obj.optString("rcCylinders"),
+                                rcFinancier = obj.optString("rcFinancier"),
+                                rcAuthority = obj.optString("rcAuthority"),
+                                bankNominationStatus = obj.optString("bankNominationStatus"),
+                                bankModeOfOperation = obj.optString("bankModeOfOperation"),
+                                bankAccountVariant = obj.optString("bankAccountVariant"),
+                                cardTier = obj.optString("cardTier"),
+                                cardHelpline = obj.optString("cardHelpline"),
+                                cardWebsite = obj.optString("cardWebsite"),
+                                cardBillingInfo = obj.optString("cardBillingInfo"),
+                                panReturnNote = obj.optString("panReturnNote"),
+                                panContactInfo = obj.optString("panContactInfo"),
+                                aadhaarEnrolmentNo = obj.optString("aadhaarEnrolmentNo"),
+                                aadhaarMobile = obj.optString("aadhaarMobile"),
+                                tcAdmissionNo = obj.optString("tcAdmissionNo"),
+                                tcInstitutionSubtitle = obj.optString("tcInstitutionSubtitle"),
+                                tcInstitutionPhone = obj.optString("tcInstitutionPhone"),
+                                tcNationalityReligionCaste = obj.optString("tcNationalityReligionCaste"),
+                                tcDateOfAdmission = obj.optString("tcDateOfAdmission"),
+                                tcDateOfLeaving = obj.optString("tcDateOfLeaving"),
+                                tcClassStudying = obj.optString("tcClassStudying"),
+                                tcQualifiedForPromotion = obj.optString("tcQualifiedForPromotion"),
+                                tcFeesPaid = obj.optString("tcFeesPaid"),
+                                tcReasonForLeaving = obj.optString("tcReasonForLeaving"),
+                                tcConductAndCharacter = obj.optString("tcConductAndCharacter"),
+                                tcStation = obj.optString("tcStation"),
+                                tcIssueDate = obj.optString("tcIssueDate"),
+                                semFolioNo = obj.optString("semFolioNo"),
+                                semInstitutionSubtitle = obj.optString("semInstitutionSubtitle"),
+                                semExamHeading = obj.optString("semExamHeading"),
+                                semGender = obj.optString("semGender"),
+                                semPublicationDate = obj.optString("semPublicationDate"),
+                                semRegulations = obj.optString("semRegulations"),
+                                semCurrentSemester = obj.optString("semCurrentSemester"),
+                                semCreditsRegistered = obj.optString("semCreditsRegistered"),
+                                semCreditsEarned = obj.optString("semCreditsEarned"),
+                                semGradePointsEarned = obj.optString("semGradePointsEarned"),
+                                semCumulativeCredits = obj.optString("semCumulativeCredits"),
+                                semCgpa = obj.optString("semCgpa"),
+                                semMediumOfInstruction = obj.optString("semMediumOfInstruction"),
+                                semDate = obj.optString("semDate"),
+                                ccAuthorityName = obj.optString("ccAuthorityName"),
+                                ccAuthorityTitle = obj.optString("ccAuthorityTitle"),
+                                ccContactEmail = obj.optString("ccContactEmail"),
+                                ccCustomBody = obj.optString("ccCustomBody"),
                                 updatedAtMillis = obj.optLong("updatedAtMillis", 0L),
                             ),
                         )

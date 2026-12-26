@@ -28,6 +28,21 @@ class ImportedTransactionAnalyticsTest {
     }
 
     @Test
+    fun showsFullDatesSeparatedByToInDateRangeLabel() {
+        val transactions = listOf(
+            ImportedTransaction("1", "2026-08-01", "Tea", BigDecimal("20"), ImportedTransactionType.DEBIT),
+            ImportedTransaction("2", "2026-12-26", "Groceries", BigDecimal("53"), ImportedTransactionType.DEBIT)
+        )
+
+        val summary = ImportedTransactionAnalytics.summarize(transactions)
+
+        assertEquals(
+            "01-August-2026 Saturday to 26-December-2026 Saturday",
+            summary.dateRangeLabel
+        )
+    }
+
+    @Test
     fun summarizesTotalsEmiGroupsTopDescriptionsAndMonthComparison() {
         val transactions = listOf(
             ImportedTransaction("1", "2026-10-05", "Salary", BigDecimal("50000.00"), ImportedTransactionType.CREDIT),

@@ -1043,11 +1043,20 @@ private fun AddEditEmiDialog(
             onIntent(EmiIntent.DismissDialog)
         },
         title = {
-            Text(
-                text = stringResource(
-                    if (isEditing) R.string.emi_edit_title else R.string.emi_add_title,
-                ),
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(FinVaultSpacing.xs)) {
+                Text(
+                    text = stringResource(
+                        if (isEditing) R.string.emi_edit_title else R.string.emi_add_title,
+                    ),
+                )
+                state.validationErrorRes?.let { errorRes ->
+                    Text(
+                        text = stringResource(errorRes),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
         },
         text = {
             Column(

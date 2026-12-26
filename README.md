@@ -55,6 +55,24 @@ See [docs/architecture.md](docs/architecture.md) for architecture details and da
    FACEBOOK_CLIENT_TOKEN=your_client_token
    ```
 
+4. Optional: enable Google sign-in and Google Drive import:
+   - In the Google Cloud project, configure the OAuth consent screen and enable the Google Drive API.
+   - Create an **Android OAuth client** for application ID `com.example.finvault` and the SHA-1
+     signing-certificate fingerprint used by the build. Run `./gradlew signingReport` to find
+     fingerprints; debug, locally signed release, and Play App Signing builds can use different
+     certificates, so register each one you distribute.
+   - Put that Android client's ID in `local.properties` (never committed):
+
+   ```properties
+   GOOGLE_OAUTH_ANDROID_CLIENT_ID=your_android_client_id.apps.googleusercontent.com
+   ```
+
+   This property only enables the Google authorization flow in the app; it does not register the
+   package or certificate with Google. If authorization reports `UNREGISTERED_ON_API_CONSOLE`,
+   verify that the Cloud Console OAuth client belongs to the project in use and matches both the
+   installed app's package ID and signing-certificate SHA-1. Sheet-link import does not use Drive
+   sign-in; the Sheet must be shared as “Anyone with the link can view”.
+
 ## Build & Test
 
 ```bash

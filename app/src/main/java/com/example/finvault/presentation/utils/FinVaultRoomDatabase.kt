@@ -33,7 +33,6 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-
 @Database(
     entities = [
         TransactionEntity::class,

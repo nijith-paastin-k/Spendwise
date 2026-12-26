@@ -21,6 +21,9 @@ val facebookClientToken: String = localProperties.getProperty("FACEBOOK_CLIENT_T
     ?: System.getenv("FACEBOOK_CLIENT_TOKEN")
     ?: ""
 val facebookScheme: String = if (facebookAppId.isNotBlank()) "fb$facebookAppId" else "fb-unconfigured"
+val googleOAuthClientId: String = localProperties.getProperty("GOOGLE_OAUTH_ANDROID_CLIENT_ID")
+    ?: System.getenv("GOOGLE_OAUTH_ANDROID_CLIENT_ID")
+    ?: ""
 
 android {
     namespace = "com.example.finvault"
@@ -41,6 +44,8 @@ android {
         resValue("string", "facebook_app_id", facebookAppId)
         resValue("string", "fb_login_protocol_scheme", facebookScheme)
         resValue("string", "facebook_client_token", facebookClientToken)
+        buildConfigField("boolean", "GOOGLE_OAUTH_CONFIGURED", googleOAuthClientId.isNotBlank().toString())
+        buildConfigField("String", "GOOGLE_OAUTH_ANDROID_CLIENT_ID", "\"${googleOAuthClientId.replace("\"", "\\\"")}\"")
     }
 
     buildTypes {

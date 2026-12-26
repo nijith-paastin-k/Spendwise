@@ -562,7 +562,7 @@ object ImportedTransactionAnalytics {
         val dateRangeLabel = if (earliestDate == latestDate) {
             formatDisplayDate(latestDate)
         } else {
-            "${formatShortDate(earliestDate)}–${formatDisplayDate(latestDate)}"
+            "${formatDisplayDate(earliestDate)} to ${formatDisplayDate(latestDate)}"
         }
 
         val dailySummaries = cleanedTransactions

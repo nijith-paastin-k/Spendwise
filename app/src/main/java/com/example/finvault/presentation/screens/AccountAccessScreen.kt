@@ -55,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.finvault.R
+import com.example.finvault.BuildConfig
 import com.example.finvault.domain.model.AuthError
 import com.example.finvault.domain.model.AuthProvider
 import com.example.finvault.domain.model.FinVaultDateFormatter
@@ -288,6 +289,10 @@ fun AccountAccessScreen(
     }
 
     fun startGoogleSignIn() {
+        if (!BuildConfig.GOOGLE_OAUTH_CONFIGURED) {
+            onIntent(AccountAccessIntent.GoogleAuthError(AuthError.GoogleNotConfigured))
+            return
+        }
         val request = AuthorizationRequest.builder()
             .setRequestedScopes(GOOGLE_IDENTITY_SCOPES)
             .build()

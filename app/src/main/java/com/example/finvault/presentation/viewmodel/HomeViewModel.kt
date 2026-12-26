@@ -93,6 +93,14 @@ class HomeViewModel @Inject constructor(
             authRepository.currentAccount.collect { account ->
                 updateState { state ->
                     state.copy(
+                        accountName = account?.firstName
+                            ?.trim()
+                            ?.takeIf(String::isNotBlank)
+                            ?: account?.fullName
+                                ?.trim()
+                                ?.split(Regex("\\s+"))
+                                ?.firstOrNull()
+                                ?.takeIf(String::isNotBlank),
                         accountInitial = account?.fullName
                             ?.trim()
                             ?.firstOrNull()

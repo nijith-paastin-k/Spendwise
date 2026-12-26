@@ -64,7 +64,7 @@ sealed class AuthError(val defaultMessage: String) {
     data object CurrentPasswordIncorrect : AuthError("Current password is incorrect.")
     data object OtpNotAvailableOffline : AuthError("OTP login is not available offline. Use Password or PIN instead.")
     data object PinNotSet : AuthError("No PIN is set on this account. Please sign in with your password.")
-    data object GoogleNotConfigured : AuthError("Google sign-in is not configured for this build yet.")
+    data object GoogleNotConfigured : AuthError("Google has not registered this app for sign-in.")
     data object GoogleSignInFailed : AuthError("Google sign-in failed. Please try again.")
     data object FacebookNotConfigured : AuthError("Facebook login is not configured for this build yet.")
     data object FacebookSignInFailed : AuthError("Facebook sign-in failed. Please try again.")

@@ -163,6 +163,14 @@ enum class VaultDocumentType(
     BANK_ACCOUNT("Bank Account", masksByDefault = true),
     VEHICLE_RC("Vehicle RC", masksByDefault = false),
     DRIVING_LICENCE("Driving Licence", masksByDefault = true),
+    BIRTH_CERTIFICATE("Birth Certificate", masksByDefault = true),
+    SSLC_MARKSHEET("SSLC Marksheet", masksByDefault = true),
+    HSC_MARKSHEET("HSC Marksheet", masksByDefault = true),
+    TRANSFER_CERTIFICATE("Transfer Certificate", masksByDefault = true),
+    SEMESTER_MARKSHEET("Semester Marksheet", masksByDefault = true),
+    CONSOLIDATED_MARKSHEET("Consolidated Marksheet", masksByDefault = true),
+    COURSE_COMPLETION_CERTIFICATE("Course Completion Certificate", masksByDefault = true),
+    DEGREE_CERTIFICATE("Degree Certificate", masksByDefault = true),
     OTHER("Document", masksByDefault = true);
 
     val isBankCard: Boolean
@@ -185,14 +193,130 @@ data class VaultDocument(
     val documentNumber: String,
     val secondaryLabel: String = "",
     val issueOrDob: String = "",
+    val address: String = "",
     val expiryDate: String = "",
     val networkOrVariant: String = "",
+    val chassisNumber: String = "",
+    val engineNumber: String = "",
+    val vehicleSpecifications: String = "",
+    val attachmentBase64: String = "",
     val notes: String = "",
     val ifscCode: String = "",
     val branchName: String = "",
     val upiId: String = "",
     val customerId: String = "",
+    val motherName: String = "",
+    val fatherName: String = "",
+    val motherUid: String = "",
+    val fatherUid: String = "",
+    val permanentAddress: String = "",
+    val dateOfIssue: String = "",
+    val birthDateWords: String = "",
+    val birthIssuingOffice: String = "",
+    val hscSerialNumber: String = "",
+    val hscDateOfBirth: String = "",
+    val hscTmrCodeDate: String = "",
+    val hscMedium: String = "",
+    val hscGroupCode: String = "",
+    val hscTotalMarks: String = "",
+    val hscTotalMarksWords: String = "",
+    val hscResult: String = "",
+    val hscSubjectsText: String = "",
+    val sslcExamNo: String = "",
+    val dlStateCode: String = "",
+    val dlValidityTr: String = "",
+    val dlFirstIssueDate: String = "",
+    val dlBloodGroup: String = "",
+    val dlOrganDonor: String = "",
+    val dlAdpvehNo: String = "",
+    val dlHazardousValidity: String = "",
+    val dlHillValidity: String = "",
+    val dlEmergencyContact: String = "",
+    val dlClassesText: String = "",
+    val rcOwnerSerial: String = "",
+    val rcOwnership: String = "",
+    val rcEmissionNorms: String = "",
+    val rcBodyType: String = "",
+    val rcColor: String = "",
+    val rcSeatingCapacity: String = "",
+    val rcUnladenWeight: String = "",
+    val rcCubicCapHpWheelBase: String = "",
+    val rcMfgMonthYear: String = "",
+    val rcCylinders: String = "",
+    val rcFinancier: String = "",
+    val rcAuthority: String = "",
+    val bankNominationStatus: String = "",
+    val bankModeOfOperation: String = "",
+    val bankAccountVariant: String = "",
+    val cardTier: String = "",
+    val cardHelpline: String = "",
+    val cardWebsite: String = "",
+    val cardBillingInfo: String = "",
+    val panReturnNote: String = "",
+    val panContactInfo: String = "",
+    val aadhaarEnrolmentNo: String = "",
+    val aadhaarMobile: String = "",
+    val tcAdmissionNo: String = "",
+    val tcInstitutionSubtitle: String = "",
+    val tcInstitutionPhone: String = "",
+    val tcNationalityReligionCaste: String = "",
+    val tcDateOfAdmission: String = "",
+    val tcDateOfLeaving: String = "",
+    val tcClassStudying: String = "",
+    val tcQualifiedForPromotion: String = "",
+    val tcFeesPaid: String = "",
+    val tcReasonForLeaving: String = "",
+    val tcConductAndCharacter: String = "",
+    val tcStation: String = "",
+    val tcIssueDate: String = "",
+    val semFolioNo: String = "",
+    val semInstitutionSubtitle: String = "",
+    val semExamHeading: String = "",
+    val semGender: String = "",
+    val semPublicationDate: String = "",
+    val semRegulations: String = "",
+    val semCurrentSemester: String = "",
+    val semCreditsRegistered: String = "",
+    val semCreditsEarned: String = "",
+    val semGradePointsEarned: String = "",
+    val semCumulativeCredits: String = "",
+    val semCgpa: String = "",
+    val semMediumOfInstruction: String = "",
+    val semDate: String = "",
+    val ccAuthorityName: String = "",
+    val ccAuthorityTitle: String = "",
+    val ccContactEmail: String = "",
+    val ccCustomBody: String = "",
     val updatedAtMillis: Long = System.currentTimeMillis(),
+)
+
+data class SemCourseRow(
+    val sem: String = "",
+    val code: String = "",
+    val title: String = "",
+    val credits: String = "",
+    val grade: String = "",
+    val gradePoint: String = "",
+    val result: String = "",
+)
+
+data class HscSubjectRow(
+    val subject: String,
+    val theory: String = "",
+    val practical: String = "",
+    val total: String = "",
+    val words: String = "",
+    val result: String = "",
+)
+
+data class DlClassRow(
+    val code: String,
+    val issuedBy: String = "",
+    val dateOfIssue: String = "",
+    val category: String = "",
+    val badgeNumber: String = "",
+    val badgeDate: String = "",
+    val badgeIssuedBy: String = "",
 )
 
 object VaultDocumentFormatter {
@@ -239,6 +363,14 @@ object VaultDocumentFormatter {
                 if (revealed || !type.masksByDefault) upper else maskGeneric(upper, visibleSuffix = 4)
             }
             VaultDocumentType.DRIVING_LICENCE,
+            VaultDocumentType.BIRTH_CERTIFICATE,
+            VaultDocumentType.SSLC_MARKSHEET,
+            VaultDocumentType.HSC_MARKSHEET,
+            VaultDocumentType.TRANSFER_CERTIFICATE,
+            VaultDocumentType.SEMESTER_MARKSHEET,
+            VaultDocumentType.CONSOLIDATED_MARKSHEET,
+            VaultDocumentType.COURSE_COMPLETION_CERTIFICATE,
+            VaultDocumentType.DEGREE_CERTIFICATE,
             VaultDocumentType.OTHER -> {
                 val upper = trimmed.uppercase(Locale.ROOT)
                 if (revealed) upper else maskGeneric(upper, visibleSuffix = 4)
@@ -252,6 +384,105 @@ object VaultDocumentFormatter {
         val upper = trimmed.uppercase(Locale.ROOT)
         return if (revealed) upper else maskGeneric(upper, visibleSuffix = 3)
     }
+
+    fun parseHscSubjects(raw: String): List<HscSubjectRow> =
+        raw.lineSequence()
+            .map(String::trim)
+            .filter(String::isNotEmpty)
+            .map { line ->
+                val parts = line.split('|').map(String::trim)
+                HscSubjectRow(
+                    subject = parts.getOrNull(0).orEmpty(),
+                    theory = parts.getOrNull(1).orEmpty(),
+                    practical = parts.getOrNull(2).orEmpty(),
+                    total = parts.getOrNull(3).orEmpty(),
+                    words = parts.getOrNull(4).orEmpty(),
+                    result = parts.getOrNull(5).orEmpty(),
+                )
+            }
+            .filter { it.subject.isNotEmpty() }
+            .toList()
+
+    fun formatHscSubjects(rows: List<HscSubjectRow>): String =
+        rows.mapNotNull { row ->
+            val fields = listOf(
+                row.subject.trim(),
+                row.theory.trim(),
+                row.practical.trim(),
+                row.total.trim(),
+                row.words.trim(),
+                row.result.trim(),
+            )
+            if (fields.all(String::isEmpty)) return@mapNotNull null
+            val lastNonEmpty = fields.indexOfLast(String::isNotEmpty)
+            fields.take(lastNonEmpty + 1).joinToString(" | ")
+        }.joinToString("\n")
+
+    fun parseSemCourses(raw: String): List<SemCourseRow> =
+        raw.lineSequence()
+            .map(String::trim)
+            .filter(String::isNotEmpty)
+            .map { line ->
+                val parts = line.split('|').map(String::trim)
+                if (parts.size >= 7) {
+                    SemCourseRow(
+                        sem = parts[0],
+                        code = parts[1],
+                        title = parts[2],
+                        credits = parts[3],
+                        grade = parts[4],
+                        gradePoint = parts[5],
+                        result = parts[6],
+                    )
+                } else {
+                    // Backward-compatible mapping for earlier 6-column subject rows
+                    SemCourseRow(
+                        sem = "",
+                        code = parts.getOrNull(1).orEmpty(),
+                        title = parts.getOrNull(0).orEmpty(),
+                        credits = parts.getOrNull(2).orEmpty(),
+                        grade = parts.getOrNull(3).orEmpty(),
+                        gradePoint = parts.getOrNull(4).orEmpty(),
+                        result = parts.getOrNull(5).orEmpty(),
+                    )
+                }
+            }
+            .filter { it.title.isNotEmpty() || it.code.isNotEmpty() }
+            .toList()
+
+    fun formatSemCourses(rows: List<SemCourseRow>): String =
+        rows.mapNotNull { row ->
+            val fields = listOf(
+                row.sem.trim(),
+                row.code.trim(),
+                row.title.trim(),
+                row.credits.trim(),
+                row.grade.trim(),
+                row.gradePoint.trim(),
+                row.result.trim(),
+            )
+            if (fields.all(String::isEmpty)) return@mapNotNull null
+            fields.joinToString(" | ")
+        }.joinToString("\n")
+
+    fun parseDlClasses(raw: String): List<DlClassRow> =
+        raw.lineSequence()
+            .map(String::trim)
+            .filter(String::isNotEmpty)
+            .map { line ->
+                val parts = line.split('|').map(String::trim)
+                DlClassRow(
+                    code = parts.getOrNull(0).orEmpty(),
+                    issuedBy = parts.getOrNull(1).orEmpty(),
+                    dateOfIssue = parts.getOrNull(2).orEmpty(),
+                    category = parts.getOrNull(3).orEmpty(),
+                    badgeNumber = parts.getOrNull(4).orEmpty(),
+                    badgeDate = parts.getOrNull(5).orEmpty(),
+                    badgeIssuedBy = parts.getOrNull(6).orEmpty(),
+                )
+            }
+            .filter { it.code.isNotEmpty() }
+            .toList()
 
     private fun formatGrouped(
         digitsOnly: String,
