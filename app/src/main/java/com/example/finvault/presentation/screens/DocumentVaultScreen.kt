@@ -17,7 +17,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -94,6 +93,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -116,7 +116,6 @@ import com.example.finvault.domain.model.VaultDocumentFormatter
 import com.example.finvault.domain.model.VaultDocumentType
 import com.example.finvault.presentation.utils.EmptyState
 import com.example.finvault.presentation.utils.FinVaultGlassIconButton
-import com.example.finvault.presentation.utils.FinVaultGlassPill
 import com.example.finvault.presentation.utils.canUseStrongBiometric
 import com.example.finvault.presentation.utils.AppToast
 import com.example.finvault.presentation.utils.FinVaultDimensions
@@ -285,16 +284,22 @@ fun DocumentVaultScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(FinVaultSpacing.xs),
             ) {
-                if (isDetailMode) {
-                    FinVaultGlassIconButton(
-                        onClick = { selectedTypeFilter = null },
-                        icon = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.vault_back_to_categories),
-                    )
-                }
+                FinVaultGlassIconButton(
+                    onClick = {
+                        if (isDetailMode) {
+                            selectedTypeFilter = null
+                        } else {
+                            onBack()
+                        }
+                    },
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(
+                        if (isDetailMode) R.string.vault_back_to_categories else R.string.close,
+                    ),
+                )
                 Text(
                     text = if (isDetailMode) activeFilterLabel else stringResource(R.string.vault_screen_title),
-                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 21.sp),
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
@@ -770,8 +775,7 @@ private fun VaultCategoryGridCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    val countText = context.resources.getQuantityString(R.plurals.vault_file_count, count, count)
+    val countText = pluralStringResource(R.plurals.vault_file_count, count, count)
     val statusColor = if (unlocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
 
     Surface(
@@ -2648,7 +2652,6 @@ private fun VaultDocumentEditorSheet(
                 SubjectMarksEditor(
                     value = hscSubjectsText,
                     onValueChange = { hscSubjectsText = it },
-                    isAcademic = false,
                     rawPlaceholderRes = if (selectedType == VaultDocumentType.SSLC_MARKSHEET) {
                         R.string.vault_sslc_subjects_placeholder
                     } else {
@@ -3961,8 +3964,8 @@ fun VaultDocumentCardItem(
     onCopyNumber: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
-    onViewOriginalScan: () -> Unit = {},
     modifier: Modifier = Modifier,
+    onViewOriginalScan: () -> Unit = {},
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -4099,92 +4102,6 @@ fun VaultDocumentFace(
 }
 
 private val CardCornerShape = RoundedCornerShape(18.dp)
-
-@Composable
-private fun EducationDocumentSummaryFace(
-    document: VaultDocument,
-    formattedNumber: String,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
-        color = Color(0xFFFFFEFC),
-        shadowElevation = 1.dp,
-        border = BorderStroke(1.dp, Color(0xFFD8D5CD)),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(FinVaultSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(FinVaultSpacing.xs),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(FinVaultSpacing.xs),
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(FinVaultSpacing.xxs),
-                ) {
-                    Text(
-                        text = stringResource(document.type.labelRes()),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF475569),
-                    )
-                    Text(
-                        text = document.title.ifBlank { document.type.defaultTitle },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1E293B),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            HorizontalDivider(color = Color(0xFFE2DED5))
-            Text(
-                text = document.holderName.ifBlank {
-                    stringResource(R.string.vault_holder_name_fallback)
-                },
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF0F172A),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val institutionAndPeriod = listOfNotNull(
-                document.secondaryLabel.takeIf(String::isNotBlank),
-                document.issueOrDob.takeIf(String::isNotBlank),
-            ).joinToString(" · ")
-            if (institutionAndPeriod.isNotBlank()) {
-                Text(
-                    text = institutionAndPeriod,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF475569),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (formattedNumber.isNotBlank()) {
-                Text(
-                    text = "${fieldLabelsFor(document.type).number}: $formattedNumber",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF475569),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Text(
-                text = stringResource(R.string.vault_scan_private_record_badge),
-                style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFF64748B),
-            )
-        }
-    }
-}
 
 @Composable
 private fun AadhaarCardFace(
@@ -4444,7 +4361,7 @@ private fun AadhaarCardFace(
                         ) {
                             AadhaarDashedCutLine(color = borderColor.copy(alpha = 0.55f))
                         }
-                        AadhaarTricolourBand(compact = true)
+                        AadhaarTricolourBand()
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -4619,7 +4536,7 @@ private fun AadhaarCardFace(
                         ) {
                             AadhaarDashedCutLine(color = borderColor.copy(alpha = 0.55f))
                         }
-                        AadhaarTricolourBand(compact = true)
+                        AadhaarTricolourBand()
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -4804,25 +4721,24 @@ private fun AadhaarCompactQrBox(
 }
 
 @Composable
-private fun AadhaarTricolourBand(compact: Boolean = false) {
-    val stripHeight = if (compact) 2.5.dp else 5.dp
+private fun AadhaarTricolourBand() {
     Column(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(stripHeight)
+                .height(2.5.dp)
                 .background(Color(0xFFEA580C)),
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(if (compact) 1.5.dp else 2.5.dp)
+                .height(1.5.dp)
                 .background(Color.White),
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(stripHeight)
+                .height(2.5.dp)
                 .background(Color(0xFF15803D)),
         )
     }
@@ -5112,7 +5028,7 @@ private fun PanAddressFace(document: VaultDocument, revealed: Boolean) {
                             text = stringResource(R.string.vault_pan_back_return_en),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 7.sp,
-                                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                                fontStyle = FontStyle.Italic,
                             ),
                             fontWeight = FontWeight.SemiBold,
                             color = mutedInk,
@@ -5364,7 +5280,7 @@ private fun BankCardFrontFace(
                             text = issuerLabel,
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontSize = 15.sp,
-                                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                                fontStyle = FontStyle.Italic,
                                 letterSpacing = 0.4.sp,
                             ),
                             fontWeight = FontWeight.ExtraBold,
@@ -5377,7 +5293,7 @@ private fun BankCardFrontFace(
                                 text = tierLabel,
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontSize = 10.5.sp,
-                                    fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                                    fontStyle = FontStyle.Italic,
                                     letterSpacing = 0.3.sp,
                                 ),
                                 fontWeight = FontWeight.SemiBold,
@@ -5513,7 +5429,7 @@ private fun BankCardFrontFace(
                             text = networkLabel,
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontSize = 18.sp,
-                                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                                fontStyle = FontStyle.Italic,
                                 letterSpacing = 1.sp,
                             ),
                             fontWeight = FontWeight.ExtraBold,
@@ -10063,9 +9979,9 @@ private fun TransferCertificateCardFace(
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         drawOval(
                             color = subtleInk.copy(alpha = 0.65f),
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(
+                            style = Stroke(
                                 width = 1.dp.toPx(),
-                                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(
+                                pathEffect = PathEffect.dashPathEffect(
                                     floatArrayOf(5f, 4f),
                                 ),
                             ),
@@ -10165,7 +10081,7 @@ private fun TcDetailRow(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
                 fontFamily = FontFamily.Serif,
-                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                fontStyle = FontStyle.Italic,
                 fontSize = 8.2.sp,
                 lineHeight = 10.5.sp,
             ),
@@ -10200,7 +10116,6 @@ private fun TcDetailRow(
 private fun SubjectMarksEditor(
     value: String,
     onValueChange: (String) -> Unit,
-    isAcademic: Boolean,
     rawPlaceholderRes: Int,
     resetKey: String,
 ) {
@@ -10310,14 +10225,7 @@ private fun SubjectMarksEditor(
                                         },
                                     )
                                 },
-                                label = {
-                                    Text(
-                                        stringResource(
-                                            if (isAcademic) R.string.vault_sem_field_code
-                                            else R.string.vault_marks_field_theory,
-                                        ),
-                                    )
-                                },
+                                label = { Text(stringResource(R.string.vault_marks_field_theory)) },
                                 singleLine = true,
                                 shape = FinVaultShapes.compact,
                                 modifier = Modifier.weight(1f),
@@ -10331,14 +10239,7 @@ private fun SubjectMarksEditor(
                                         },
                                     )
                                 },
-                                label = {
-                                    Text(
-                                        stringResource(
-                                            if (isAcademic) R.string.vault_sem_field_credits
-                                            else R.string.vault_marks_field_practical,
-                                        ),
-                                    )
-                                },
+                                label = { Text(stringResource(R.string.vault_marks_field_practical)) },
                                 singleLine = true,
                                 shape = FinVaultShapes.compact,
                                 modifier = Modifier.weight(1f),
@@ -10352,14 +10253,7 @@ private fun SubjectMarksEditor(
                                         },
                                     )
                                 },
-                                label = {
-                                    Text(
-                                        stringResource(
-                                            if (isAcademic) R.string.vault_sem_field_marks
-                                            else R.string.vault_marks_field_total,
-                                        ),
-                                    )
-                                },
+                                label = { Text(stringResource(R.string.vault_marks_field_total)) },
                                 singleLine = true,
                                 shape = FinVaultShapes.compact,
                                 modifier = Modifier.weight(1f),
@@ -10378,14 +10272,7 @@ private fun SubjectMarksEditor(
                                         },
                                     )
                                 },
-                                label = {
-                                    Text(
-                                        stringResource(
-                                            if (isAcademic) R.string.vault_sem_field_points
-                                            else R.string.vault_marks_field_words,
-                                        ),
-                                    )
-                                },
+                                label = { Text(stringResource(R.string.vault_marks_field_words)) },
                                 singleLine = true,
                                 shape = FinVaultShapes.compact,
                                 modifier = Modifier.weight(1.4f),
@@ -10421,365 +10308,6 @@ private fun SubjectMarksEditor(
                 Spacer(Modifier.width(FinVaultSpacing.xs))
                 Text(stringResource(R.string.vault_marks_add_subject))
             }
-        }
-    }
-}
-
-@Composable
-private fun AcademicMarksheetCardFace(
-    document: VaultDocument,
-    formattedNumber: String,
-    revealed: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val paperTop = Color(0xFFF8FAFC)
-    val paperBottom = Color(0xFFEFF4F9)
-    val headerBg = Color(0xFFDBEAFE)
-    val borderColor = Color(0xFF475569)
-    val inkPrimary = Color(0xFF0F172A)
-    val inkSecondary = Color(0xFF334155)
-    val accent = Color(0xFF1E3A8A)
-    val isConsolidated = document.type == VaultDocumentType.CONSOLIDATED_MARKSHEET
-    val subjects = remember(document.hscSubjectsText) {
-        VaultDocumentFormatter.parseHscSubjects(document.hscSubjectsText)
-    }
-
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        color = paperTop,
-        shadowElevation = 2.dp,
-        border = BorderStroke(1.3.dp, borderColor),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(paperTop, Color.White, paperBottom)))
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            // Header: Emblem + Title + Institution + Badge
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SampleEmblemBadge(color = accent, sizeDp = 30)
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(1.5.dp),
-                ) {
-                    Text(
-                        text = stringResource(
-                            if (isConsolidated) R.string.vault_consolidated_title
-                            else R.string.vault_sem_title,
-                        ),
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontSize = 10.8.sp,
-                            letterSpacing = 0.5.sp,
-                        ),
-                        fontWeight = FontWeight.ExtraBold,
-                        color = accent,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (document.secondaryLabel.isNotBlank()) {
-                        Text(
-                            text = document.secondaryLabel.trim(),
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.4.sp),
-                            fontWeight = FontWeight.SemiBold,
-                            color = inkPrimary,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    if (document.hscMedium.isNotBlank()) {
-                        Text(
-                            text = document.hscMedium.trim(),
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.6.sp),
-                            color = inkSecondary,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                NonOfficialDocumentBadge(R.string.vault_not_official_sslc)
-            }
-
-            // Candidate summary bar
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xAAF1F5F9), RoundedCornerShape(4.dp))
-                    .border(0.7.dp, borderColor.copy(alpha = 0.45f), RoundedCornerShape(4.dp))
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Column(modifier = Modifier.weight(1.25f)) {
-                    Text(
-                        text = stringResource(R.string.vault_sem_lbl_student),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 6.8.sp),
-                        color = inkSecondary,
-                    )
-                    Text(
-                        text = document.holderName.ifBlank { "—" },
-                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 9.2.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = inkPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.vault_sem_lbl_reg_no),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 6.8.sp),
-                        color = inkSecondary,
-                    )
-                    Text(
-                        text = formattedNumber.ifBlank { "—" },
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 8.8.sp,
-                            fontFamily = if (revealed) FontFamily.Monospace else FontFamily.Default,
-                        ),
-                        fontWeight = FontWeight.Bold,
-                        color = inkPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Column(modifier = Modifier.weight(0.85f), horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = stringResource(R.string.vault_sem_lbl_period),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 6.8.sp),
-                        color = inkSecondary,
-                    )
-                    Text(
-                        text = document.issueOrDob.ifBlank { "—" },
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.6.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = inkPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-
-            // Subject-wise marks table
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(0.9.dp, borderColor.copy(alpha = 0.7f), RoundedCornerShape(4.dp))
-                    .clip(RoundedCornerShape(4.dp)),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(headerBg)
-                        .padding(horizontal = 6.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.vault_sem_col_subject),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.4.sp),
-                        fontWeight = FontWeight.ExtraBold,
-                        color = accent,
-                        modifier = Modifier.weight(1.7f),
-                    )
-                    Text(
-                        text = stringResource(R.string.vault_sem_col_code),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 6.8.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = accent,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(0.8f),
-                    )
-                    Text(
-                        text = stringResource(R.string.vault_sem_col_credits),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 6.8.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = accent,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(0.6f),
-                    )
-                    Text(
-                        text = stringResource(R.string.vault_sem_col_marks),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 6.8.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = accent,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(0.85f),
-                    )
-                    Text(
-                        text = stringResource(R.string.vault_sem_col_points),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 6.8.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = accent,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(0.45f),
-                    )
-                    Text(
-                        text = stringResource(R.string.vault_sem_col_result),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 6.8.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = accent,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(0.45f),
-                    )
-                }
-
-                if (subjects.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.vault_sem_empty_subjects),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = 8.6.sp,
-                            lineHeight = 11.5.sp,
-                        ),
-                        color = inkSecondary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color.White)
-                            .padding(horizontal = 10.dp, vertical = 16.dp),
-                    )
-                } else {
-                    subjects.forEachIndexed { index, row ->
-                        if (index > 0) {
-                            HorizontalDivider(
-                                thickness = 0.5.dp,
-                                color = borderColor.copy(alpha = 0.25f),
-                            )
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(
-                                    if (index % 2 == 0) Color.White else Color(0xFFF1F5F9),
-                                )
-                                .padding(horizontal = 6.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = row.subject,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 8.5.sp,
-                                    lineHeight = 10.5.sp,
-                                ),
-                                fontWeight = FontWeight.SemiBold,
-                                color = inkPrimary,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1.7f),
-                            )
-                            Text(
-                                text = row.theory.ifBlank { "—" },
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 7.8.sp,
-                                    fontFamily = FontFamily.Monospace,
-                                ),
-                                color = inkSecondary,
-                                textAlign = TextAlign.Center,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(0.8f),
-                            )
-                            Text(
-                                text = row.practical.ifBlank { "—" },
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 8.sp,
-                                    fontFamily = FontFamily.Monospace,
-                                ),
-                                color = inkPrimary,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.weight(0.6f),
-                            )
-                            Text(
-                                text = row.total.ifBlank { "—" },
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 8.5.sp,
-                                    fontFamily = FontFamily.Monospace,
-                                ),
-                                fontWeight = FontWeight.Bold,
-                                color = inkPrimary,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.weight(0.85f),
-                            )
-                            Text(
-                                text = row.words.ifBlank { "—" },
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.8.sp),
-                                color = inkSecondary,
-                                textAlign = TextAlign.Center,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(0.45f),
-                            )
-                            Text(
-                                text = row.result.ifBlank { "—" },
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.8.sp),
-                                fontWeight = FontWeight.Bold,
-                                color = accent,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.weight(0.45f),
-                            )
-                        }
-                    }
-                }
-
-                // Footer Total / Result row
-                if (document.hscTotalMarks.isNotBlank() || document.hscResult.isNotBlank()) {
-                    HorizontalDivider(thickness = 0.8.dp, color = borderColor.copy(alpha = 0.55f))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(headerBg.copy(alpha = 0.55f))
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "${stringResource(R.string.vault_sem_lbl_total)}: ${
-                                document.hscTotalMarks.ifBlank { "—" }
-                            }",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.6.sp),
-                            fontWeight = FontWeight.ExtraBold,
-                            color = inkPrimary,
-                        )
-                        if (document.hscResult.isNotBlank()) {
-                            Text(
-                                text = "${stringResource(R.string.vault_sem_lbl_result)}: ${document.hscResult.trim()}",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.6.sp),
-                                fontWeight = FontWeight.ExtraBold,
-                                color = accent,
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (document.notes.isNotBlank()) {
-                Text(
-                    text = if (revealed) document.notes else stringResource(R.string.vault_private_value_hidden),
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.8.sp),
-                    color = inkSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            Text(
-                text = stringResource(R.string.vault_sem_disclaimer),
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.2.sp),
-                fontWeight = FontWeight.Medium,
-                color = Color(0xFF9A3412),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
     }
 }
@@ -10972,9 +10500,8 @@ private fun SemCoursesEditor(
     }
 }
 
-private fun normalizeSemesterRoman(raw: String): String {
-    val t = raw.trim().uppercase(Locale.ROOT)
-    return when (t) {
+private fun normalizeSemesterRoman(raw: String): String =
+    when (val t = raw.trim().uppercase(Locale.ROOT)) {
         "1", "I" -> "I"
         "2", "II" -> "II"
         "3", "III" -> "III"
@@ -10985,7 +10512,6 @@ private fun normalizeSemesterRoman(raw: String): String {
         "8", "VIII" -> "VIII"
         else -> t
     }
-}
 
 @Composable
 private fun SemesterMarksheetCardFace(
@@ -11446,7 +10972,7 @@ private fun SemesterMarksheetCardFace(
                         stringResource(R.string.vault_sem_summary_gp_earned) to document.semGradePointsEarned,
                         stringResource(R.string.vault_sem_summary_gpa) to document.hscTotalMarks,
                     )
-                    matrixRows.forEach { (rowLabel, rowValue) ->
+                    matrixRows.forEach { [rowLabel, rowValue] ->
                         HorizontalDivider(thickness = 0.5.dp, color = borderTint.copy(alpha = 0.38f))
                         Row(
                             modifier = Modifier
@@ -12200,7 +11726,7 @@ private fun ConsolidatedMarksheetCardFace(
                                     color = inkSecondary,
                                     modifier = Modifier.weight(0.9f),
                                 )
-                                grades.forEach { (lg, _) ->
+                                grades.forEach { [lg, _] ->
                                     Text(
                                         text = lg,
                                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 5.6.sp),
@@ -12224,7 +11750,7 @@ private fun ConsolidatedMarksheetCardFace(
                                     color = inkSecondary,
                                     modifier = Modifier.weight(0.9f),
                                 )
-                                grades.forEach { (_, gp) ->
+                                grades.forEach { [_, gp] ->
                                     Text(
                                         text = gp,
                                         style = MaterialTheme.typography.labelSmall.copy(
